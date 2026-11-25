@@ -185,6 +185,62 @@ namespace RimFeast.Debug
 			GrandNow();
 		}
 
+		// prend un couple de fiances, ou fiance les deux premiers colons adultes sans partenaire, puis fait arriver les maisons
+		[DebugAction("RimFeast", "Great wedding now (engages two colonists if needed)",
+			allowedGameStates = AllowedGameStates.PlayingOnMap)]
+		private static void GreatWeddingNow()
+		{
+			Map map = Find.CurrentMap;
+			GameComponent_FeastState comp = GameComponent_FeastState.Get();
+			if (map == null || comp == null) return;
+			Thing spot = null;
+			foreach (Building bld in map.listerBuildings.AllBuildingsColonistOfDef(RimFeastDefOf.RimFeast_FeastSpot))
+			{
+				spot = bld;
+				break;
+			}
+			if (spot == null || comp.Busy)
+			{
+				Messages.Message("RimFeast: needs a feast spot and no feast planned or underway.",
+					MessageTypeDefOf.RejectInput, historical: false);
+				return;
+			}
+			List<Pair<Pawn, Pawn>> couples = GameComponent_FeastState.EngagedCouples(map);
+			Pawn a = null;
+			Pawn b = null;
+			if (couples.Count > 0)
+			{
+				a = couples[0].First;
+				b = couples[0].Second;
+			}
+			else
+			{
+				foreach (Pawn p in map.mapPawns.FreeColonistsSpawned)
+				{
+					if (!p.DevelopmentalStage.Adult() || p.relations == null) continue;
+					if (LovePartnerRelationUtility.HasAnyLovePartner(p)) continue;
+					if (a == null) a = p;
+					else
+					{
+						b = p;
+						break;
+					}
+				}
+				if (a == null || b == null)
+				{
+					Messages.Message("RimFeast: needs two adult colonists without a partner.",
+						MessageTypeDefOf.RejectInput, historical: false);
+					return;
+				}
+				a.relations.AddDirectRelation(PawnRelationDefOf.Fiance, b);
+			}
+			comp.StartGreatWedding(map, spot, a, b, false);
+			if (comp.CurrentCase == null)
+				Messages.Message("RimFeast: fewer than two houses would come.", MessageTypeDefOf.RejectInput,
+					historical: false);
+			else comp.DebugRush();
+		}
+
 		[DebugAction("RimFeast", "Cheer now",
 			allowedGameStates = AllowedGameStates.PlayingOnMap)]
 		private static void CheerNow()

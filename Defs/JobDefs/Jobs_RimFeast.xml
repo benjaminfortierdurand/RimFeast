@@ -60,6 +60,20 @@
 	</JobDef>
 
 	<JobDef>
+		<defName>RimFeast_AisleJob</defName>
+		<driverClass>RimFeast.Jobs.JobDriver_Aisle</driverClass>
+		<reportString>walking up the hall with TargetA.</reportString>
+		<!-- the colonists are called back to the table every so often: that call must not cut the walk short -->
+		<casualInterruptible>false</casualInterruptible>
+	</JobDef>
+
+	<JobDef>
+		<defName>RimFeast_WatchCoupleJob</defName>
+		<driverClass>RimFeast.Jobs.JobDriver_WatchCouple</driverClass>
+		<reportString>watching TargetA.</reportString>
+	</JobDef>
+
+	<JobDef>
 		<defName>RimFeast_AssassinateJob</defName>
 		<driverClass>RimFeast.Jobs.JobDriver_AssassinateGuest</driverClass>
 		<reportString>assassinating TargetA.</reportString>

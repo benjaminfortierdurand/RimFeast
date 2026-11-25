@@ -192,11 +192,57 @@ namespace RimFeast
 			});
 		}
 
+		// la grande noce: une ligne par couple de colons fiances, sous le grand banquet. sans fiances la ligne reste, grisee
+		private IEnumerable<FloatMenuOption> GreatWeddingOptions(GameComponent_FeastState comp, bool planned)
+		{
+			List<Pair<Pawn, Pawn>> couples = GameComponent_FeastState.EngagedCouples(Map);
+			if (couples.Count == 0)
+			{
+				yield return new FloatMenuOption("RimFeast_GreatWeddingNoCouple".Translate(), null);
+				yield break;
+			}
+			string blocked = comp.GreatWeddingBlocked(Map, out List<Faction> houses, out int cost);
+			foreach (Pair<Pawn, Pawn> couple in couples)
+			{
+				Pawn a = couple.First;
+				Pawn b = couple.Second;
+				if (blocked != null)
+				{
+					yield return new FloatMenuOption(
+						"RimFeast_GreatWeddingOptionBlocked".Translate(a.LabelShortCap, b.LabelShortCap, blocked), null);
+					continue;
+				}
+				yield return new FloatMenuOption(
+					"RimFeast_GreatWeddingOption".Translate(a.LabelShortCap, b.LabelShortCap, houses.Count, cost), delegate
+					{
+						Find.WindowStack.Add(Dialog_MessageBox.CreateConfirmation(
+							comp.GreatWeddingConfirmText(a, b, houses, cost, planned),
+							delegate
+							{
+								if (GameComponent_FeastState.Get()?.Busy ?? true)
+								{
+									Messages.Message("RimFeast_InviteDisabledBusy".Translate().CapitalizeFirst(),
+										MessageTypeDefOf.RejectInput, historical: false);
+									return;
+								}
+								if (!FeastUtility.TryPaySilver(Map, cost))
+								{
+									Messages.Message("RimFeast_NotEnoughSilver".Translate(cost),
+										MessageTypeDefOf.RejectInput, historical: false);
+									return;
+								}
+								GameComponent_FeastState.Get()?.StartGreatWedding(Map, this, a, b, planned);
+							}));
+					});
+			}
+		}
+
 		private void OpenInviteMenu(bool planned)
 		{
 			GameComponent_FeastState comp = GameComponent_FeastState.Get();
 			var options = new List<FloatMenuOption>();
 			if (comp != null) options.Add(GrandOption(comp, planned));
+			if (comp != null) options.AddRange(GreatWeddingOptions(comp, planned));
 			foreach (Faction house in FeastUtility.InvitableHouses())
 			{
 				Faction h = house;

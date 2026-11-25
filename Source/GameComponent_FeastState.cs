@@ -95,6 +95,12 @@ namespace RimFeast
 		public List<Faction> leaderHouses;
 		public List<Faction> brawlHouses;
 		public bool feudBrawl;
+		// grande noce: un grand banquet ou deux colons fiances se marient devant toutes les maisons
+		public bool greatWedding;
+		public Pawn spouseA;
+		public Pawn spouseB;
+		public bool aisleDone;
+		public bool weddingOffNoted;
 
 		public void ExposeData()
 		{
@@ -161,6 +167,11 @@ namespace RimFeast
 			Scribe_Collections.Look(ref leaderHouses, "leaderHouses", LookMode.Reference);
 			Scribe_Collections.Look(ref brawlHouses, "brawlHouses", LookMode.Reference);
 			Scribe_Values.Look(ref feudBrawl, "feudBrawl");
+			Scribe_Values.Look(ref greatWedding, "greatWedding");
+			Scribe_References.Look(ref spouseA, "spouseA");
+			Scribe_References.Look(ref spouseB, "spouseB");
+			Scribe_Values.Look(ref aisleDone, "aisleDone");
+			Scribe_Values.Look(ref weddingOffNoted, "weddingOffNoted");
 			if (Scribe.mode == LoadSaveMode.PostLoadInit && grand)
 			{
 				if (houses == null) houses = new List<Faction>();
@@ -310,7 +321,7 @@ namespace RimFeast
 		}
 	}
 
-	public class GameComponent_FeastState : GameComponent
+	public partial class GameComponent_FeastState : GameComponent
 	{
 		private FeastCase current;
 		private List<HouseFeastMemory> memories = new List<HouseFeastMemory>();
@@ -676,8 +687,8 @@ namespace RimFeast
 			if (c == null || c.state != FeastCase.Invited || c.spotThing != spot) return;
 			Messages.Message("RimFeast_MessageInviteCancelled".Translate(GuestsName(c)),
 				new TargetInfo(c.spotCell, c.map), MessageTypeDefOf.NeutralEvent, historical: false);
-			// un grand banquet annule ne coute pas l'annee
-			if (c.grand) lastGrandFeastTick = -1;
+			// un grand banquet annule ne coute pas l'annee. la grande noce ne l'a jamais prise
+			if (c.grand && !c.greatWedding) lastGrandFeastTick = -1;
 			current = null;
 		}
 
@@ -1016,10 +1027,13 @@ namespace RimFeast
 
 			TaggedString text = "RimFeast_TextGrandArrive".Translate(c.houses.Count, guests.Count,
 				c.houses.Select(h => h.Name).ToCommaList(useAnd: true));
+			if (c.greatWedding && CoupleStillOn(c))
+				text += "\n\n" + "RimFeast_TextGreatWeddingArrive".Translate(c.spouseA.LabelShortCap, c.spouseB.LabelShortCap);
 			if (heads.Count > 0) text += "\n\n" + string.Join("\n", heads);
 			string feuds = FeudsText(c.houses);
 			if (feuds != null) text += "\n\n" + feuds;
-			Find.LetterStack.ReceiveLetter("RimFeast_LabelGrandArrive".Translate(), text,
+			Find.LetterStack.ReceiveLetter(
+				(c.greatWedding ? "RimFeast_LabelGreatWeddingArrive" : "RimFeast_LabelGrandArrive").Translate(), text,
 				LetterDefOf.PositiveEvent, guests[0]);
 		}
 
@@ -1333,6 +1347,8 @@ namespace RimFeast
 				}
 			}
 
+			if (lanternShots.Count > 0) FireLanterns();
+
 			if (Find.TickManager.TicksGame % CheckInterval != 0) return;
 			RefreshTruce();
 
@@ -1578,7 +1594,12 @@ namespace RimFeast
 			Messages.Message("RimFeast_MessageFeastBegins".Translate(GuestsName(c)),
 				new TargetInfo(c.spotCell, c.map), MessageTypeDefOf.PositiveEvent);
 			StartColonistLord(c);
-			TryBringGift(c);
+			if (c.greatWedding)
+			{
+				BringWeddingGifts(c);
+				StartAisle(c);
+			}
+			else TryBringGift(c);
 		}
 
 		// meme generateur et meme bareme que le cadeau des visiteurs vanilla
@@ -1619,10 +1640,13 @@ namespace RimFeast
 			if (c == null || c.id != id || c.state != FeastCase.Feasting) return;
 			c.toastsGiven++;
 			bool vows = c.wedding && !c.wed && c.betrothedNoble != null && c.betrothedColonist != null;
+			bool greatVows = c.greatWedding && !c.wed && CoupleStillOn(c) && !OnTheAisle(c);
 			Messages.Message(vows
 					? "RimFeast_MessageWeddingToast".Translate(c.betrothedNoble.LabelShortCap,
 						c.betrothedColonist.LabelShortCap)
-					: "RimFeast_MessageToast".Translate(ToastedName(c)),
+					: greatVows
+						? "RimFeast_MessageWeddingToast".Translate(c.spouseA.LabelShortCap, c.spouseB.LabelShortCap)
+						: "RimFeast_MessageToast".Translate(ToastedName(c)),
 				new TargetInfo(c.spotCell, c.map), MessageTypeDefOf.PositiveEvent, historical: false);
 		}
 
@@ -1722,6 +1746,7 @@ namespace RimFeast
 			// dernier moment pour les voeux, meme si le fiance n'est pas dans la salle
 			TryWed(c, true);
 			ApplyOutcome(c);
+			if (c.greatWedding && c.wed) SendLanterns(c);
 
 			if (c.tainted && !c.exposed)
 				reveals.Add(new PendingReveal
@@ -3289,6 +3314,11 @@ namespace RimFeast
 		// les voeux se prononcent a la fin du premier toast ou les deux fiances sont dans la salle
 		private void TryWed(FeastCase c, bool anywhere)
 		{
+			if (c.greatWedding)
+			{
+				TryWedColonists(c, anywhere);
+				return;
+			}
 			if (!c.wedding || c.wed || c.lord == null) return;
 			Pawn noble = c.betrothedNoble;
 			Pawn colonist = c.betrothedColonist;
@@ -3328,8 +3358,8 @@ namespace RimFeast
 		{
 			if (!c.wed || c.firstDanceDone) return;
 			int now = Find.TickManager.TicksGame;
-			Pawn a = c.betrothedColonist;
-			Pawn b = c.betrothedNoble;
+			Pawn a = c.greatWedding ? c.spouseA : c.betrothedColonist;
+			Pawn b = c.greatWedding ? c.spouseB : c.betrothedNoble;
 			if (a == null || b == null || now - c.wedTick > 4000 || !FeastUtility.AnyInstrumentIn(c.spotCell, c.map))
 			{
 				c.firstDanceDone = true;
@@ -3343,6 +3373,7 @@ namespace RimFeast
 			if (!JobGiver_DanceAtFeast.StartDance(a, b, c.spotCell)) return;
 			c.firstDanceDone = true;
 			c.ballUntilTick = now + 5000;
+			if (c.greatWedding) RingAround(c, a, b);
 			Note(c, ChronicleLine.FirstDance, Who(a), Who(b));
 			Messages.Message("RimFeast_MessageFirstDance".Translate(a.LabelShortCap, b.LabelShortCap), a,
 				MessageTypeDefOf.PositiveEvent, historical: false);
@@ -4119,7 +4150,8 @@ namespace RimFeast
 			entry = new ChronicleEntry
 			{
 				caseId = c.id,
-				kind = c == colony ? ChronicleEntry.Colony : c.wedding ? ChronicleEntry.Wedding : ChronicleEntry.Feast,
+				kind = c == colony ? ChronicleEntry.Colony
+					: c.wedding || c.greatWedding ? ChronicleEntry.Wedding : ChronicleEntry.Feast,
 				absTick = Find.TickManager.TicksAbs,
 				place = c.map != null ? Find.WorldGrid.LongLatOf(c.map.Tile) : Vector2.zero,
 				house = c.house,

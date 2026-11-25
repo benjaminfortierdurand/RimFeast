@@ -192,4 +192,18 @@
 		</stages>
 	</ThoughtDef>
 
+	<ThoughtDef>
+		<defName>RimFeast_GreatWedding</defName>
+		<thoughtClass>Thought_Memory</thoughtClass>
+		<durationDays>10</durationDays>
+		<stackLimit>1</stackLimit>
+		<stages>
+			<li>
+				<label>our great wedding</label>
+				<description>Every house we know came to see us wed, in our own hall.</description>
+				<baseMoodEffect>8</baseMoodEffect>
+			</li>
+		</stages>
+	</ThoughtDef>
+
 </Defs>

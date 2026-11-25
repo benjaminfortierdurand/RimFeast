@@ -195,6 +195,26 @@
 	<RimFeast_LabelWed>Wed into the house</RimFeast_LabelWed>
 	<RimFeast_TextWed>{0} and {1} are married. When the feast ends, {0} rides out with the cortege of {2}, a noble of the house now. Your halls will be quieter, but you have kin among the nobility.</RimFeast_TextWed>
 	<RimFeast_MessageFirstDance>{0} and {1} open the ball.</RimFeast_MessageFirstDance>
+
+	<!-- the great wedding: two engaged colonists wed in front of every house -->
+	<RimFeast_GreatWeddingNoCouple>The Great Wedding (needs two engaged colonists)</RimFeast_GreatWeddingNoCouple>
+	<RimFeast_GreatWeddingOption>The Great Wedding of {0} and {1}: every house invited ({2} houses, {3} silver)</RimFeast_GreatWeddingOption>
+	<RimFeast_GreatWeddingOptionBlocked>The Great Wedding of {0} and {1} ({2})</RimFeast_GreatWeddingOptionBlocked>
+	<RimFeast_GreatWeddingConfirm>Send heralds to every house: {2}.\n\nThey come in three days to see {0} and {1} wed at your feast spot. Each house brings a gift and judges the feast for itself. It costs {3} silver.</RimFeast_GreatWeddingConfirm>
+	<RimFeast_GreatWeddingConfirmPlanned>Send heralds to every house: {2}.\n\nThey come in three days for the wedding of {0} and {1}, and none of them is meant to ride home. From the first blow it is war with every house at the table. It costs {3} silver.</RimFeast_GreatWeddingConfirmPlanned>
+	<RimFeast_LabelGreatWeddingSent>The Great Wedding is announced</RimFeast_LabelGreatWeddingSent>
+	<RimFeast_TextGreatWeddingSent>Your heralds ride out to {2} houses: {3}. They will all come for the wedding of {0} and {1}, who will not marry before that day. Set a table for a crowd.</RimFeast_TextGreatWeddingSent>
+	<RimFeast_TextGreatWeddingSentPlanned>Your heralds ride out to {2} houses: {3}. They believe they are coming for the wedding of {0} and {1}.</RimFeast_TextGreatWeddingSentPlanned>
+	<RimFeast_LabelGreatWeddingArrive>The wedding guests arrive</RimFeast_LabelGreatWeddingArrive>
+	<RimFeast_TextGreatWeddingArrive>They have come to see {0} and {1} wed. The two of them walk up the hall first, and the vows are spoken at the next toast.</RimFeast_TextGreatWeddingArrive>
+	<RimFeast_LabelGreatWeddingGifts>Wedding gifts</RimFeast_LabelGreatWeddingGifts>
+	<RimFeast_TextGreatWeddingGifts>No house came to the wedding empty-handed. Their presents are set down at the head of the table:\n\n{0}</RimFeast_TextGreatWeddingGifts>
+	<RimFeast_GreatWeddingGiftLine>{0}: {1}</RimFeast_GreatWeddingGiftLine>
+	<RimFeast_MessageAisle>{0} and {1} walk up the hall. Everyone turns to watch.</RimFeast_MessageAisle>
+	<RimFeast_MessageGreatWeddingOff>{0} and {1} are no longer betrothed. The wedding is off, the guests stay for the feast.</RimFeast_MessageGreatWeddingOff>
+	<RimFeast_LabelGreatWed>A great wedding</RimFeast_LabelGreatWed>
+	<RimFeast_TextGreatWed>{0} and {1} are married, in front of {2} houses. If someone plays, the first dance is theirs.</RimFeast_TextGreatWed>
+	<RimFeast_MessageLanterns>Lanterns rise over the hall for {0} and {1}.</RimFeast_MessageLanterns>
 	<RimFeast_LabelWeddingOff>The wedding is off</RimFeast_LabelWeddingOff>
 	<RimFeast_TextWeddingOff>The wedding of {0} and {1} of {2} will not take place. The betrothal is broken.</RimFeast_TextWeddingOff>
 	<RimFeast_WeddingPendingLine>{0} is to wed {1} of {2}. Their cortege sets out within {3} days.</RimFeast_WeddingPendingLine>
@@ -383,7 +403,7 @@
 	<RimFeast_GuideNoSpot>Place a feast spot first.</RimFeast_GuideNoSpot>
 	<RimFeast_GuideNoMusic>Music and dancing need Royalty or Ideology.</RimFeast_GuideNoMusic>
 	<RimFeast_GuideSpotTitle>The feast spot</RimFeast_GuideSpotTitle>
-	<RimFeast_GuideSpotBody>Everything starts with the feast spot (Architect, Misc). Put it in the room that will be your hall. By default the feast area is that room, up to 18 cells around the spot.\n\nSelect the spot to paint the area by hand like a stockpile zone, or to erase part of it, up to 30 cells away. Only the food, drink, chairs and instruments inside the area count, and the guests stay inside it. Once you know where it is you can hide the marker.</RimFeast_GuideSpotBody>
+	<RimFeast_GuideSpotBody>Everything starts with the feast spot (Architect, Misc. With Better Architect Menu: Activities, Feast). Put it in the room that will be your hall. By default the feast area is that room, up to 18 cells around the spot.\n\nSelect the spot to paint the area by hand like a stockpile zone, or to erase part of it, up to 30 cells away. Only the food, drink, chairs and instruments inside the area count, and the guests stay inside it. Once you know where it is you can hide the marker.</RimFeast_GuideSpotBody>
 	<RimFeast_GuideSpotPlaced>A feast spot is placed</RimFeast_GuideSpotPlaced>
 	<RimFeast_GuideSpotIndoors>The spot is indoors, so the room counts as your hall</RimFeast_GuideSpotIndoors>
 	<RimFeast_GuideHallTitle>The hall and the table</RimFeast_GuideHallTitle>
@@ -413,7 +433,7 @@
 	<RimFeast_GuideDanceTitle>Music and dancing</RimFeast_GuideDanceTitle>
 	<RimFeast_GuideDanceBody>With Royalty or Ideology, put an instrument inside the feast area and one of your colonists plays through the evening. Once or twice a feast, while someone plays, people get up and dance: couples, a conga line, a circle, a country dance.\n\nWithout an instrument nobody dances, and only the toasts count for that part of the verdict.</RimFeast_GuideDanceBody>
 	<RimFeast_GuideGrandTitle>The Grand Feast</RimFeast_GuideGrandTitle>
-	<RimFeast_GuideGrandBody>Once a year, the first line of the invite menu calls every house at once. Two to five of them come the same evening from different sides of the map, up to 28 guests, and the messenger costs the sum of their invitations.\n\nEach house gives its own verdict, and an old feud between two of them can come to blows.</RimFeast_GuideGrandBody>
+	<RimFeast_GuideGrandBody>Once a year, the first line of the invite menu calls every house at once. Two to five of them come the same evening from different sides of the map, up to 28 guests, and the messenger costs the sum of their invitations.\n\nEach house gives its own verdict, and an old feud between two of them can come to blows.\n\nWhen two of your colonists are engaged, the second line of the menu is their Great Wedding. The same houses come three days later, each with a gift. The couple walks up the hall, says its vows at the next toast and has the first dance. It does not use up the Grand Feast of the year.</RimFeast_GuideGrandBody>
 	<RimFeast_GuideGrandOk>It can be held now: {0} houses, {1} silver</RimFeast_GuideGrandOk>
 	<RimFeast_GuideGrandNo>Not now: {0}</RimFeast_GuideGrandNo>
 	<RimFeast_GuideRedTitle>The red feast</RimFeast_GuideRedTitle>

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Defs>
+
+	<!-- the lanterns let go at the end of a great wedding. same effect as the sky lanterns of RimMarket's Great Fair -->
+	<FleckDef ParentName="FleckBase_Thrown">
+		<defName>RimFeast_SkyLantern</defName>
+		<graphicData>
+			<texPath>Things/Feast/RimFeast_SkyLantern</texPath>
+		</graphicData>
+		<altitudeLayer>MoteOverhead</altitudeLayer>
+		<fadeInTime>1</fadeInTime>
+		<solidTime>9</solidTime>
+		<fadeOutTime>4</fadeOutTime>
+		<growthRate>-0.025</growthRate>
+	</FleckDef>
+
+	<FleckDef ParentName="FleckBase_Thrown">
+		<defName>RimFeast_LanternGlow</defName>
+		<graphicData>
+			<texPath>Things/Mote/FireGlow</texPath>
+			<shaderType>MoteGlow</shaderType>
+		</graphicData>
+		<altitudeLayer>MoteOverhead</altitudeLayer>
+		<fadeInTime>1</fadeInTime>
+		<solidTime>9</solidTime>
+		<fadeOutTime>4</fadeOutTime>
+		<growthRate>-0.08</growthRate>
+	</FleckDef>
+
+</Defs>

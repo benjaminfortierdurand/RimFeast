@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<Patch>
+
+	<!-- With Better Architect Menu, Misc becomes World > Miscellaneous. The feast spot gets its own Feast entry in Activities
+	     (Ferny_Hosting) instead, just above RimJoust's Jousting (order 7). Its icon is Textures/UI/ArchitectIcons/RimFeast_Feast.png,
+	     found by Architect Icons.
+	     The category is added here and not in Defs: without Better Architect Menu it would be an Architect tab holding one building. -->
+	<Operation Class="PatchOperationFindMod">
+		<mods>
+			<li>Better Architect Menu</li>
+		</mods>
+		<match Class="PatchOperationSequence">
+			<success>Always</success>
+			<operations>
+				<li Class="PatchOperationAdd">
+					<xpath>/Defs</xpath>
+					<value>
+						<DesignationCategoryDef>
+							<defName>RimFeast_Feast</defName>
+							<label>Feast</label>
+							<description>Hold feasts for other factions or for your own colony.</description>
+							<order>8</order>
+							<specialDesignatorClasses>
+								<li>Designator_Cancel</li>
+								<li>Designator_Deconstruct</li>
+							</specialDesignatorClasses>
+							<modExtensions>
+								<li Class="BetterArchitect.NestedCategoryExtension">
+									<parentCategory>Ferny_Hosting</parentCategory>
+								</li>
+							</modExtensions>
+						</DesignationCategoryDef>
+					</value>
+				</li>
+				<li Class="PatchOperationReplace">
+					<xpath>/Defs/ThingDef[defName="RimFeast_FeastSpot"]/designationCategory</xpath>
+					<value>
+						<designationCategory>RimFeast_Feast</designationCategory>
+					</value>
+				</li>
+			</operations>
+		</match>
+	</Operation>
+
+</Patch>
