@@ -149,6 +149,52 @@ namespace RimFeast
 			return !c.firstDanceDone && now - c.wedTick < DanceWaitMax;
 		}
 
+		// vers ou se tourne celui qui parle au marqueur (toast ou discours). avant, il regardait toujours le nord, donc le mur
+		// quand le marqueur est au fond nord de la salle. il se tourne vers les maries s'ils attendent leurs voeux devant lui,
+		// sinon vers la salle: la ou se trouvent le plus de convives
+		public IntVec3 ToastFacing(Pawn speaker, IntVec3 cell)
+		{
+			IntVec3 fallback = cell + IntVec3.North;
+			FeastCase c = current != null && current.spotCell == cell ? current
+				: colony != null && colony.spotCell == cell ? colony : null;
+			if (c?.map == null) return fallback;
+
+			float x = 0f;
+			float z = 0f;
+			int n = 0;
+			Pawn a = c.spouseA;
+			Pawn b = c.spouseB;
+			if (c.greatWedding && !c.wed && a != null && b != null && a.Spawned && b.Spawned
+				&& a.Position.InHorDistOf(cell, 4f) && b.Position.InHorDistOf(cell, 4f))
+			{
+				x = a.Position.x + b.Position.x;
+				z = a.Position.z + b.Position.z;
+				n = 2;
+			}
+			else
+			{
+				FeastUtility.FeastArea area = FeastUtility.FeastArea.For(cell, c.map);
+				var crowd = new List<Pawn>();
+				if (c.lord != null) crowd.AddRange(c.lord.ownedPawns);
+				if (c.colonistLord != null && c.colonistLord != c.lord) crowd.AddRange(c.colonistLord.ownedPawns);
+				foreach (Pawn p in crowd)
+				{
+					if (p == speaker || !p.Spawned || p.Position == cell || !area.Contains(p.Position)) continue;
+					x += p.Position.x;
+					z += p.Position.z;
+					n++;
+				}
+			}
+			if (n == 0) return fallback;
+			float dx = x / n - cell.x;
+			float dz = z / n - cell.z;
+			if (Mathf.Abs(dx) < 0.3f && Mathf.Abs(dz) < 0.3f) return fallback;
+			IntVec3 face = Mathf.Abs(dx) > Mathf.Abs(dz)
+				? cell + (dx > 0f ? IntVec3.East : IntVec3.West)
+				: cell + (dz > 0f ? IntVec3.North : IntVec3.South);
+			return face.InBounds(c.map) ? face : fallback;
+		}
+
 		private static bool OnTheAisle(FeastCase c) =>
 			(c.spouseA?.jobs?.curDriver is JobDriver_Aisle da && !da.Arrived)
 			|| (c.spouseB?.jobs?.curDriver is JobDriver_Aisle db && !db.Arrived);

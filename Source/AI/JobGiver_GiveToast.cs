@@ -18,8 +18,8 @@ namespace RimFeast.AI
 
 			Job job = JobMaker.MakeJob(JobDefOf.GiveSpeech, cell);
 
-			// il tourne vers B, sa propre case ne ferait rien tourner
-			IntVec3 face = cell + IntVec3.North;
+			// il tourne vers B, sa propre case ne ferait rien tourner. vers les maries ou vers la salle, plus vers le nord d'office
+			IntVec3 face = GameComponent_FeastState.Get()?.ToastFacing(pawn, cell) ?? cell + IntVec3.North;
 			job.SetTarget(TargetIndex.B, face.InBounds(pawn.Map) ? face : cell);
 
 			job.speechSoundMale = SoundDefOf.Speech_Leader_Male;

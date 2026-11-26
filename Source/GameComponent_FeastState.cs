@@ -105,6 +105,11 @@ namespace RimFeast
 		// les maries sont arrives devant le marqueur: ils y restent jusqu'aux voeux, et le toast est appele
 		public int altarTick = -1;
 		public bool altarToast;
+		// apres la premiere danse: 0 on attend qu'elle finisse, 1 le discours, 2 la pause, 3 on se rassemble pour le bouquet, 4 fini
+		public int weddingStep;
+		public int stepTick = -1;
+		public Pawn speaker;
+		public Pawn tosser;
 
 		public void ExposeData()
 		{
@@ -179,6 +184,10 @@ namespace RimFeast
 			Scribe_Values.Look(ref weddingGiftsDone, "weddingGiftsDone");
 			Scribe_Values.Look(ref altarTick, "altarTick", -1);
 			Scribe_Values.Look(ref altarToast, "altarToast");
+			Scribe_Values.Look(ref weddingStep, "weddingStep");
+			Scribe_Values.Look(ref stepTick, "stepTick", -1);
+			Scribe_References.Look(ref speaker, "speaker");
+			Scribe_References.Look(ref tosser, "tosser");
 			if (Scribe.mode == LoadSaveMode.PostLoadInit && grand)
 			{
 				if (houses == null) houses = new List<Faction>();
@@ -1412,6 +1421,7 @@ namespace RimFeast
 					TryProposal(c);
 					TryStartAisle(c);
 					TryFirstDance(c);
+					TryWeddingExtras(c);
 					TryRequest(c);
 					TryPoison(c);
 					CheckPoisonSymptoms(c);
@@ -3182,9 +3192,12 @@ namespace RimFeast
 			if (Find.TickManager.TicksGame - c.arrivedTick < BrawlGraceTicks) return;
 			if (!RimFeastMod.S.marriageEnabled) return;
 			if (c.map.mapPawns.FreeColonistsSpawnedCount < 2) return;
-			if (!Rand.Chance(RimFeastMod.S.proposalChance)) return;
+			// celui qui a attrape le bouquet d'une grande noce a plus de chances d'etre demande, et passe avant les autres
+			Pawn lucky = BouquetHeldOn(c.map);
+			if (!Rand.Chance(RimFeastMod.S.proposalChance * (lucky != null ? BouquetProposalFactor : 1f))) return;
 			if (ComputeScore(c) < GoodScore) return;
-			if (!FeastUtility.TryFindMarriagePair(c.lord, out Pawn noble, out Pawn colonist)) return;
+			if (!FeastUtility.TryFindMarriagePair(c.lord, out Pawn noble, out Pawn colonist, lucky)) return;
+			if (colonist == bouquetHolder) bouquetHolder = null;
 
 			c.proposalDone = true;
 			c.betrothedNoble = noble;
@@ -4298,6 +4311,7 @@ namespace RimFeast
 
 		public override void ExposeData()
 		{
+			ExposeGreatWedding();
 			Scribe_Deep.Look(ref current, "current");
 			Scribe_Collections.Look(ref memories, "memories", LookMode.Deep);
 			Scribe_Collections.Look(ref caravans, "caravans", LookMode.Deep);

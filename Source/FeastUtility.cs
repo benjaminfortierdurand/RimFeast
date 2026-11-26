@@ -106,7 +106,7 @@ namespace RimFeast
 			&& p.relations.GetFirstDirectRelationPawn(PawnRelationDefOf.Lover) == null;
 
 		// pas de portail d'opinion: un noble qui vient d'arriver est a 0
-		public static bool TryFindMarriagePair(Lord cortege, out Pawn noble, out Pawn colonist)
+		public static bool TryFindMarriagePair(Lord cortege, out Pawn noble, out Pawn colonist, Pawn preferred = null)
 		{
 			noble = null;
 			colonist = null;
@@ -127,7 +127,7 @@ namespace RimFeast
 				if (!SingleAndFree(g)) continue;
 				if (!RelationsUtility.RomanceEligible(g, initiator: true, forOpinionExplanation: false).Accepted) continue;
 
-				foreach (Pawn col in colonists.InRandomOrder())
+				foreach (Pawn col in colonists.InRandomOrder().OrderByDescending(x => x == preferred))
 				{
 					if (!RelationsUtility.AttractedToGender(g, col.gender)) continue;
 					if (!RelationsUtility.AttractedToGender(col, g.gender)) continue;

@@ -17,6 +17,7 @@ namespace RimFeast
 		public bool seatMeals = true;
 		public bool leaderEnabled = true;
 		public bool marriageEnabled = true;
+		public bool greatWeddingEnabled = true;
 		public float proposalChance = 0.02f;
 		public bool tradePactEnabled = true;
 		public bool requestsEnabled = true;
@@ -55,6 +56,7 @@ namespace RimFeast
 			Scribe_Values.Look(ref seatMeals, "seatMeals", true);
 			Scribe_Values.Look(ref leaderEnabled, "leaderEnabled", true);
 			Scribe_Values.Look(ref marriageEnabled, "marriageEnabled", true);
+			Scribe_Values.Look(ref greatWeddingEnabled, "greatWeddingEnabled", true);
 			Scribe_Values.Look(ref proposalChance, "proposalChance", 0.02f);
 			Scribe_Values.Look(ref tradePactEnabled, "tradePactEnabled", true);
 			Scribe_Values.Look(ref requestsEnabled, "requestsEnabled", true);
@@ -168,6 +170,8 @@ namespace RimFeast
 				l.Label("RimFeast_SetAwayRisk".Translate(Mathf.RoundToInt(S.awayRiskFactor * 100f)));
 				S.awayRiskFactor = Mathf.Round(l.Slider(S.awayRiskFactor, 0f, 2f) * 20f) / 20f;
 			}
+			l.CheckboxLabeled("RimFeast_SetGreatWedding".Translate(), ref S.greatWeddingEnabled,
+				"RimFeast_SetGreatWeddingTip".Translate());
 			l.CheckboxLabeled("RimFeast_SetMarriage".Translate(), ref S.marriageEnabled,
 				"RimFeast_SetMarriageTip".Translate());
 			if (S.marriageEnabled)

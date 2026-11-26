@@ -206,4 +206,37 @@
 		</stages>
 	</ThoughtDef>
 
+	<ThoughtDef>
+		<defName>RimFeast_WeddingSpeech</defName>
+		<thoughtClass>Thought_Memory</thoughtClass>
+		<durationDays>2</durationDays>
+		<stackLimit>1</stackLimit>
+		<stages>
+			<li>
+				<label>a speech gone wrong at our wedding</label>
+				<description>Someone stood up at our wedding and said what nobody should say at a wedding.</description>
+				<baseMoodEffect>-3</baseMoodEffect>
+			</li>
+			<li>
+				<label>a fine wedding speech</label>
+				<description>Someone found the right words at the wedding.</description>
+				<baseMoodEffect>3</baseMoodEffect>
+			</li>
+		</stages>
+	</ThoughtDef>
+
+	<ThoughtDef>
+		<defName>RimFeast_CaughtBouquet</defName>
+		<thoughtClass>Thought_Memory</thoughtClass>
+		<durationDays>3</durationDays>
+		<stackLimit>1</stackLimit>
+		<stages>
+			<li>
+				<label>caught the bouquet</label>
+				<description>I caught the bouquet at the wedding. Everyone knows what that is supposed to mean.</description>
+				<baseMoodEffect>4</baseMoodEffect>
+			</li>
+		</stages>
+	</ThoughtDef>
+
 </Defs>

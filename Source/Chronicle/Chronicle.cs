@@ -43,6 +43,9 @@ namespace RimFeast
 		public const int HouseVerdict = 33;
 		public const int Peace = 34;
 		public const int FeudBrawl = 35;
+		public const int Speech = 36;
+		public const int SpeechBad = 37;
+		public const int Bouquet = 38;
 
 		// meme ordre que les constantes, et le numero est sauvegarde: on ajoute a la fin, on ne deplace rien
 		private static readonly string[] Keys =
@@ -50,7 +53,7 @@ namespace RimFeast
 			null, "Leader", "Gift", "Dance", "Conga", "Round", "Brawl", "Betrothed", "Declined", "Wed", "FirstDance",
 			"Gave", "Rival", "Ward", "Refused", "BedYes", "BedNo", "Poisoner", "Poisoned", "Slain", "Fallen", "Lost",
 			"Nameless", "War", "Blood", "BrawlDeath", "Unwed", "Caravan", "Silver", "InMemory", "SetDance", "Contest",
-			"ContestDraw", "HouseVerdict", "Peace", "FeudBrawl",
+			"ContestDraw", "HouseVerdict", "Peace", "FeudBrawl", "Speech", "SpeechBad", "Bouquet",
 		};
 
 		public int kind;

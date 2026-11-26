@@ -242,7 +242,7 @@ namespace RimFeast
 			GameComponent_FeastState comp = GameComponent_FeastState.Get();
 			var options = new List<FloatMenuOption>();
 			if (comp != null) options.Add(GrandOption(comp, planned));
-			if (comp != null) options.AddRange(GreatWeddingOptions(comp, planned));
+			if (comp != null && RimFeastMod.S.greatWeddingEnabled) options.AddRange(GreatWeddingOptions(comp, planned));
 			foreach (Faction house in FeastUtility.InvitableHouses())
 			{
 				Faction h = house;

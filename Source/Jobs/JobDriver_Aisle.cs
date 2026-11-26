@@ -131,7 +131,10 @@ namespace RimFeast.Jobs
 			{
 				Pawn who = job.GetTarget(WhoInd).Pawn;
 				if (who == null || !who.Spawned || who.Map != pawn.Map) return false;
-				return who.jobs?.curDriver is JobDriver_Aisle || who.CurJobDef == RimFeastDefOf.RimFeast_DanceJob;
+				// le cortege, la premiere danse, le discours, et celui qui s'apprete a lancer le bouquet
+				JobDef cur = who.CurJobDef;
+				return who.jobs?.curDriver is JobDriver_Aisle || cur == RimFeastDefOf.RimFeast_DanceJob
+					|| cur == JobDefOf.GiveSpeech || cur == JobDefOf.Wait;
 			}
 		}
 
