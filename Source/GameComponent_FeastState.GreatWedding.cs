@@ -19,6 +19,10 @@ namespace RimFeast
 		private const int GreatWeddingDelay = 3 * GenDate.TicksPerDay;
 		private const int MaxRing = 12;
 		private const int AisleMinLength = 5;
+		private const int AisleDelay = 1500;
+		private const int AisleGiveUp = 4000;
+		private const int AltarWaitMax = 4000;
+		private const int DanceWaitMax = 1500;
 		private const int LanternShowTicks = 900;
 		private static readonly Color LanternGlowColor = new Color(1f, 0.6f, 0.25f, 0.55f);
 
@@ -31,6 +35,8 @@ namespace RimFeast
 
 		// pas sauvegarde: un spectacle de quinze secondes
 		private readonly List<LanternShot> lanternShots = new List<LanternShot>();
+		// les cases de l'allee pendant le cortege, pour en ecarter ceux qui s'y tiennent. pas sauvegarde non plus
+		private HashSet<IntVec3> aisleLane;
 
 		// chaque couple de colons fiances present sur la carte, une seule fois
 		public static List<Pair<Pawn, Pawn>> EngagedCouples(Map map)
@@ -119,6 +125,30 @@ namespace RimFeast
 				&& a.relations != null && a.relations.DirectRelationExists(PawnRelationDefOf.Fiance, b);
 		}
 
+		// le premier des deux arrive devant le marqueur: on appelle le toast des voeux sans attendre le toast suivant
+		public void Notify_AtAltar(Pawn p)
+		{
+			FeastCase c = current;
+			if (c == null || !c.greatWedding || c.wed || c.altarTick >= 0) return;
+			if (p != c.spouseA && p != c.spouseB) return;
+			c.altarTick = Find.TickManager.TicksGame;
+			c.altarToast = true;
+		}
+
+		public bool ToastCalled(int id) => current != null && current.id == id && current.altarToast;
+
+		// les maries restent cote a cote devant le marqueur: jusqu'aux voeux, puis jusqu'a ce que la premiere danse parte.
+		// sans cela chacun retournait a sa place des la fin du cortege. si le toast ou la danse tardent trop, on les libere
+		public bool KeepAtAltar(Pawn p)
+		{
+			FeastCase c = current;
+			if (c == null || !c.greatWedding || c.state != FeastCase.Feasting) return false;
+			if (p != c.spouseA && p != c.spouseB) return false;
+			int now = Find.TickManager.TicksGame;
+			if (!c.wed) return CoupleStillOn(c) && c.altarTick >= 0 && now - c.altarTick < AltarWaitMax;
+			return !c.firstDanceDone && now - c.wedTick < DanceWaitMax;
+		}
+
 		private static bool OnTheAisle(FeastCase c) =>
 			(c.spouseA?.jobs?.curDriver is JobDriver_Aisle da && !da.Arrived)
 			|| (c.spouseB?.jobs?.curDriver is JobDriver_Aisle db && !db.Arrived);
@@ -143,6 +173,8 @@ namespace RimFeast
 		// chaque maison vient avec son cadeau, au bareme du cadeau des visiteurs du jeu
 		private void BringWeddingGifts(FeastCase c)
 		{
+			if (c.weddingGiftsDone) return;
+			c.weddingGiftsDone = true;
 			if (c.map == null || c.houses == null) return;
 			var lines = new List<string>();
 			TargetInfo look = TargetInfo.Invalid;
@@ -180,75 +212,106 @@ namespace RimFeast
 			Note(c, ChronicleLine.Gift);
 		}
 
-		// le cortege des maries: tous deux vont au fond de la salle, puis remontent au pas jusqu'au marqueur
-		private void StartAisle(FeastCase c)
+		// le cortege attend que les invites se soient assis: il part une demi-heure de jeu apres leur arrivee.
+		// si les fiances ne sont pas disponibles a ce moment-la on reessaie un temps, puis on y renonce
+		private void TryStartAisle(FeastCase c)
 		{
-			if (c.aisleDone) return;
-			c.aisleDone = true;
-			if (!CoupleStillOn(c)) return;
+			if (!c.greatWedding || c.aisleDone || c.wed) return;
+			int since = Find.TickManager.TicksGame - c.arrivedTick;
+			if (since < AisleDelay) return;
+			if (StartAisle(c) || since > AisleDelay + AisleGiveUp) c.aisleDone = true;
+		}
+
+		// le cortege des maries: tous deux vont au bout de l'allee, puis la remontent au pas, cote a cote, jusqu'au marqueur
+		private bool StartAisle(FeastCase c)
+		{
+			if (!CoupleStillOn(c)) return true;
 			Pawn a = c.spouseA;
 			Pawn b = c.spouseB;
-			if (!AbleToWed(a, c.map) || !AbleToWed(b, c.map)) return;
-			if (!FindAisle(c, a, b, out IntVec3 startA, out IntVec3 startB, out IntVec3 endA, out IntVec3 endB)) return;
+			if (!AbleToWed(a, c.map) || !AbleToWed(b, c.map)) return false;
+			if (!FindAisle(c, a, b, out IntVec3 startA, out IntVec3 startB, out IntVec3 endA, out IntVec3 endB,
+				out HashSet<IntVec3> lane))
+				return true;
 
 			Job ja = JobMaker.MakeJob(RimFeastDefOf.RimFeast_AisleJob, b, startA, endA);
 			Job jb = JobMaker.MakeJob(RimFeastDefOf.RimFeast_AisleJob, a, startB, endB);
-			ja.expiryInterval = jb.expiryInterval = 6000;
+			// le trajet, l'attente du toast, les voeux et l'attente de la premiere danse
+			ja.expiryInterval = jb.expiryInterval = 12000;
 			ja.locomotionUrgency = jb.locomotionUrgency = LocomotionUrgency.Jog;
-			if (!a.jobs.TryTakeOrderedJob(ja, JobTag.Misc)) return;
+			if (!a.jobs.TryTakeOrderedJob(ja, JobTag.Misc)) return false;
 			b.jobs.TryTakeOrderedJob(jb, JobTag.Misc);
+			aisleLane = lane;
+			return true;
 		}
 
-		// l'arrivee: deux cases libres de part et d'autre du marqueur. le depart: la case libre de la salle la plus
-		// loin du marqueur, et une voisine. une salle trop courte n'a pas de cortege
+		// l'allee: la plus longue ligne droite de cases libres qui part du marqueur, large de deux cases si la salle le permet.
+		// les maries partent de son bout et s'arretent devant le marqueur. une salle sans allee de cinq cases n'a pas de cortege
 		private static bool FindAisle(FeastCase c, Pawn a, Pawn b, out IntVec3 startA, out IntVec3 startB,
-			out IntVec3 endA, out IntVec3 endB)
+			out IntVec3 endA, out IntVec3 endB, out HashSet<IntVec3> lane)
 		{
 			startA = startB = endA = endB = IntVec3.Invalid;
+			lane = new HashSet<IntVec3>();
 			Map map = c.map;
 			IntVec3 spot = c.spotCell;
 			FeastUtility.FeastArea area = FeastUtility.FeastArea.For(spot, map);
 			bool Open(IntVec3 x) => x.InBounds(map) && x != spot && area.Contains(x) && x.Standable(map);
 
-			foreach (IntVec3 dir in new[] { IntVec3.East, IntVec3.North })
+			IntVec3 bestDir = IntVec3.Invalid;
+			IntVec3 bestSide = IntVec3.Invalid;
+			int bestLen = 0;
+			foreach (IntVec3 dir in GenAdj.CardinalDirections)
 			{
-				if (!Open(spot + dir) || !Open(spot - dir)) continue;
-				endA = spot + dir;
-				endB = spot - dir;
-				break;
+				foreach (int sign in new[] { 1, -1 })
+				{
+					var side = new IntVec3(dir.z * sign, 0, dir.x * sign);
+					int len = 0;
+					while (len < 40 && Open(spot + dir * (len + 1)) && Open(spot + dir * (len + 1) + side)) len++;
+					if (len <= bestLen) continue;
+					bestLen = len;
+					bestDir = dir;
+					bestSide = side;
+				}
 			}
-			if (!endA.IsValid)
-			{
-				List<IntVec3> near = GenRadial.RadialCellsAround(spot, 2.9f, false).Where(Open).Take(2).ToList();
-				if (near.Count < 2) return false;
-				endA = near[0];
-				endB = near[1];
-			}
-			if (!a.CanReach(endA, PathEndMode.OnCell, Danger.Some) || !b.CanReach(endB, PathEndMode.OnCell, Danger.Some))
-				return false;
 
-			IntVec3 ea = endA;
-			IntVec3 eb = endB;
-			float reach = Mathf.Min(area.Reach(), GenRadial.MaxRadialPatternRadius - 1f);
-			foreach (IntVec3 far in GenRadial.RadialCellsAround(spot, reach, false)
-				.Where(x => Open(x) && x != ea && x != eb)
-				.OrderByDescending(x => x.DistanceToSquared(spot)))
+			if (bestLen >= AisleMinLength)
 			{
-				if (far.DistanceTo(spot) < AisleMinLength) break;
-				if (!a.CanReach(far, PathEndMode.OnCell, Danger.Some)) continue;
-				IntVec3 f = far;
-				IntVec3 side = GenAdj.AdjacentCells.Select(d => f + d)
-					.Where(x => Open(x) && x != ea && x != eb && b.CanReach(x, PathEndMode.OnCell, Danger.Some))
-					.OrderByDescending(x => x.DistanceToSquared(spot)).FirstOrFallback(IntVec3.Invalid);
-				if (!side.IsValid) continue;
-				startA = far;
-				startB = side;
-				return true;
+				endA = spot + bestDir;
+				endB = endA + bestSide;
+				startA = spot + bestDir * bestLen;
+				startB = startA + bestSide;
+				for (int i = 1; i <= bestLen; i++)
+				{
+					lane.Add(spot + bestDir * i);
+					lane.Add(spot + bestDir * i + bestSide);
+				}
+				// devant le marqueur on degage aussi l'autre flanc
+				lane.Add(endA - bestSide);
 			}
-			return false;
+			else
+			{
+				// pas de place pour deux de front: en file, l'un derriere l'autre
+				foreach (IntVec3 dir in GenAdj.CardinalDirections)
+				{
+					int len = 0;
+					while (len < 40 && Open(spot + dir * (len + 1))) len++;
+					if (len <= bestLen) continue;
+					bestLen = len;
+					bestDir = dir;
+				}
+				if (bestLen < AisleMinLength + 1) return false;
+				endA = spot + bestDir;
+				endB = spot + bestDir * 2;
+				startA = spot + bestDir * (bestLen - 1);
+				startB = spot + bestDir * bestLen;
+				for (int i = 1; i <= bestLen; i++) lane.Add(spot + bestDir * i);
+			}
+
+			return a.CanReach(startA, PathEndMode.OnCell, Danger.Some) && b.CanReach(startB, PathEndMode.OnCell, Danger.Some)
+				&& a.CanReach(endA, PathEndMode.OnCell, Danger.Some) && b.CanReach(endB, PathEndMode.OnCell, Danger.Some);
 		}
 
-		// appele par le premier des deux qui se met en marche: la salle se tourne vers eux et le menestrel joue
+		// appele par le premier des deux quand ils sont prets au bout de l'allee: le menestrel joue, ceux qui se tiennent
+		// dans l'allee s'en ecartent, et toute la salle se tourne vers eux. les maries laissent quelques secondes avant d'avancer
 		public void Notify_AisleBegins(Pawn a, Pawn b)
 		{
 			FeastCase c = current;
@@ -256,9 +319,28 @@ namespace RimFeast
 			Messages.Message("RimFeast_MessageAisle".Translate(a.LabelShortCap, b.LabelShortCap), a,
 				MessageTypeDefOf.PositiveEvent, historical: false);
 			CallMinstrel(c);
-			foreach (Pawn p in Hall(c, a, b))
+			FeastUtility.FeastArea area = FeastUtility.FeastArea.For(c.spotCell, c.map);
+			List<Pawn> hall = Hall(c, a, b);
+			var used = new HashSet<IntVec3>();
+			foreach (Pawn p in hall)
+				if (aisleLane == null || !aisleLane.Contains(p.Position)) used.Add(p.Position);
+			foreach (Pawn p in hall)
 			{
-				Job watch = JobMaker.MakeJob(RimFeastDefOf.RimFeast_WatchCoupleJob, a, p.Position);
+				IntVec3 cell = p.Position;
+				if (aisleLane != null && aisleLane.Contains(cell))
+				{
+					Pawn who = p;
+					IntVec3 aside = GenRadial.RadialCellsAround(cell, 6.9f, false).FirstOrFallback(
+						x => x.InBounds(c.map) && x != c.spotCell && area.Contains(x) && x.Standable(c.map)
+							&& !aisleLane.Contains(x) && !used.Contains(x)
+							&& who.CanReach(x, PathEndMode.OnCell, Danger.Some), IntVec3.Invalid);
+					if (aside.IsValid)
+					{
+						cell = aside;
+						used.Add(aside);
+					}
+				}
+				Job watch = JobMaker.MakeJob(RimFeastDefOf.RimFeast_WatchCoupleJob, a, cell);
 				watch.expiryInterval = 2500;
 				p.jobs.TryTakeOrderedJob(watch, JobTag.Misc);
 			}
@@ -286,7 +368,8 @@ namespace RimFeast
 			if (a.Downed || b.Downed || a.InMentalState || b.InMentalState) return;
 			if (!anywhere)
 			{
-				if (OnTheAisle(c)) return;
+				// pas de voeux avant le cortege
+				if (!c.aisleDone || OnTheAisle(c)) return;
 				FeastUtility.FeastArea area = FeastUtility.FeastArea.For(c.spotCell, c.map);
 				if (!area.Contains(a.Position) || !area.Contains(b.Position)) return;
 			}
@@ -305,6 +388,8 @@ namespace RimFeast
 			Find.LetterStack.ReceiveLetter("RimFeast_LabelGreatWed".Translate(),
 				"RimFeast_TextGreatWed".Translate(a.LabelShortCap, b.LabelShortCap, c.houses?.Count ?? 0),
 				LetterDefOf.PositiveEvent, a);
+			// les cadeaux apres les voeux: poses plus tot au pied du marqueur, ils encombraient l'allee
+			BringWeddingGifts(c);
 		}
 
 		// la premiere danse: les maries dansent seuls un moment, les autres font cercle autour d'eux puis le bal s'ouvre

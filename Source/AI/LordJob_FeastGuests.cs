@@ -75,7 +75,10 @@ namespace RimFeast.AI
 			// le graph garde la meme forme: les TriggerData sont reappliques par index au chargement
 			var raise = new Transition(feast, toast);
 			raise.AddTrigger(new Trigger_TickCondition(
-				() => lord.ticksInToil >= GameComponent_FeastState.ToastIntervalTicks && SpeakerReady()
+				// a la grande noce, le toast des voeux est appele des que les maries sont devant le marqueur
+				() => (lord.ticksInToil >= GameComponent_FeastState.ToastIntervalTicks
+						|| (GameComponent_FeastState.Get()?.ToastCalled(caseId) ?? false))
+					&& SpeakerReady()
 					&& !(GameComponent_FeastState.Get()?.LovinUnderway(caseId) ?? false), 60));
 			raise.AddPreAction(new TransitionAction_Custom((System.Action)delegate
 			{

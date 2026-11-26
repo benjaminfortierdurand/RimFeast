@@ -14,11 +14,13 @@ namespace RimFeast.Jobs
 		private const TargetIndex EndInd = TargetIndex.C;
 		private const int WaitMax = 1500;
 		private const int StandTicks = 300;
+		private const int ClearTicks = 300;
 
 		private bool atStart;
-		private bool walking;
+		private bool called;
 		private bool arrived;
 		private int waitFrom = -1;
+		private int arrivedTick = -1;
 
 		public bool Arrived => arrived;
 
@@ -32,9 +34,10 @@ namespace RimFeast.Jobs
 		{
 			base.ExposeData();
 			Scribe_Values.Look(ref atStart, "atStart");
-			Scribe_Values.Look(ref walking, "walking");
+			Scribe_Values.Look(ref called, "called");
 			Scribe_Values.Look(ref arrived, "arrived");
 			Scribe_Values.Look(ref waitFrom, "waitFrom", -1);
+			Scribe_Values.Look(ref arrivedTick, "arrivedTick", -1);
 		}
 
 		private void FacePartner()
@@ -69,28 +72,46 @@ namespace RimFeast.Jobs
 			wait.defaultCompleteMode = ToilCompleteMode.Never;
 			yield return wait;
 
-			Toil walk = Toils_Goto.GotoCell(EndInd, PathEndMode.OnCell);
-			walk.AddPreInitAction(delegate
+			// tous deux prets, tournes vers le marqueur: le temps que la salle se leve et que l'allee se vide
+			Toil ready = ToilMaker.MakeToil("AisleReady");
+			ready.initAction = delegate
 			{
 				// un seul des deux previent la salle
 				JobDriver_Aisle theirs = Theirs;
-				bool first = theirs == null || !theirs.walking;
-				walking = true;
-				job.locomotionUrgency = LocomotionUrgency.Walk;
+				bool first = theirs == null || !theirs.called;
+				called = true;
+				pawn.pather.StopDead();
+				IntVec3 end = job.GetTarget(EndInd).Cell;
+				if (end != pawn.Position) pawn.rotationTracker.FaceCell(end);
 				if (first) GameComponent_FeastState.Get()?.Notify_AisleBegins(pawn, Partner);
-			});
+			};
+			ready.handlingFacing = true;
+			ready.defaultCompleteMode = ToilCompleteMode.Delay;
+			ready.defaultDuration = ClearTicks;
+			yield return ready;
+
+			Toil walk = Toils_Goto.GotoCell(EndInd, PathEndMode.OnCell);
+			walk.AddPreInitAction(delegate { job.locomotionUrgency = LocomotionUrgency.Walk; });
 			yield return walk;
 
+			// devant le marqueur, face a face: jusqu'aux voeux, puis jusqu'a la premiere danse (qui remplace cette tache)
 			Toil stand = ToilMaker.MakeToil("AisleStand");
 			stand.initAction = delegate
 			{
 				arrived = true;
+				arrivedTick = Find.TickManager.TicksGame;
 				pawn.pather.StopDead();
+				GameComponent_FeastState.Get()?.Notify_AtAltar(pawn);
 			};
-			stand.tickIntervalAction = delegate(int delta) { FacePartner(); };
+			stand.tickIntervalAction = delegate(int delta)
+			{
+				FacePartner();
+				if (Find.TickManager.TicksGame - arrivedTick < StandTicks) return;
+				GameComponent_FeastState comp = GameComponent_FeastState.Get();
+				if (comp == null || !comp.KeepAtAltar(pawn)) ReadyForNextToil();
+			};
 			stand.handlingFacing = true;
-			stand.defaultCompleteMode = ToilCompleteMode.Delay;
-			stand.defaultDuration = StandTicks;
+			stand.defaultCompleteMode = ToilCompleteMode.Never;
 			yield return stand;
 		}
 	}

@@ -101,6 +101,10 @@ namespace RimFeast
 		public Pawn spouseB;
 		public bool aisleDone;
 		public bool weddingOffNoted;
+		public bool weddingGiftsDone;
+		// les maries sont arrives devant le marqueur: ils y restent jusqu'aux voeux, et le toast est appele
+		public int altarTick = -1;
+		public bool altarToast;
 
 		public void ExposeData()
 		{
@@ -172,6 +176,9 @@ namespace RimFeast
 			Scribe_References.Look(ref spouseB, "spouseB");
 			Scribe_Values.Look(ref aisleDone, "aisleDone");
 			Scribe_Values.Look(ref weddingOffNoted, "weddingOffNoted");
+			Scribe_Values.Look(ref weddingGiftsDone, "weddingGiftsDone");
+			Scribe_Values.Look(ref altarTick, "altarTick", -1);
+			Scribe_Values.Look(ref altarToast, "altarToast");
 			if (Scribe.mode == LoadSaveMode.PostLoadInit && grand)
 			{
 				if (houses == null) houses = new List<Faction>();
@@ -1403,6 +1410,7 @@ namespace RimFeast
 					TryBrawl(c);
 					BreakUpBrawl(c);
 					TryProposal(c);
+					TryStartAisle(c);
 					TryFirstDance(c);
 					TryRequest(c);
 					TryPoison(c);
@@ -1594,12 +1602,8 @@ namespace RimFeast
 			Messages.Message("RimFeast_MessageFeastBegins".Translate(GuestsName(c)),
 				new TargetInfo(c.spotCell, c.map), MessageTypeDefOf.PositiveEvent);
 			StartColonistLord(c);
-			if (c.greatWedding)
-			{
-				BringWeddingGifts(c);
-				StartAisle(c);
-			}
-			else TryBringGift(c);
+			// a la grande noce le cortege part une fois les invites assis, et les cadeaux viennent apres les voeux
+			if (!c.greatWedding) TryBringGift(c);
 		}
 
 		// meme generateur et meme bareme que le cadeau des visiteurs vanilla
@@ -1639,6 +1643,7 @@ namespace RimFeast
 			FeastCase c = current;
 			if (c == null || c.id != id || c.state != FeastCase.Feasting) return;
 			c.toastsGiven++;
+			c.altarToast = false;
 			bool vows = c.wedding && !c.wed && c.betrothedNoble != null && c.betrothedColonist != null;
 			bool greatVows = c.greatWedding && !c.wed && CoupleStillOn(c) && !OnTheAisle(c);
 			Messages.Message(vows
@@ -1746,7 +1751,12 @@ namespace RimFeast
 			// dernier moment pour les voeux, meme si le fiance n'est pas dans la salle
 			TryWed(c, true);
 			ApplyOutcome(c);
-			if (c.greatWedding && c.wed) SendLanterns(c);
+			if (c.greatWedding)
+			{
+				// noce qui n'a pas pu se tenir: les maisons laissent quand meme leurs cadeaux
+				BringWeddingGifts(c);
+				if (c.wed) SendLanterns(c);
+			}
 
 			if (c.tainted && !c.exposed)
 				reveals.Add(new PendingReveal
