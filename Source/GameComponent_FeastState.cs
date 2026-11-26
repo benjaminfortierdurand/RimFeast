@@ -1632,18 +1632,26 @@ namespace RimFeast
 				* Mathf.Lerp(0.5f, 1.5f, Mathf.InverseLerp(20f, 100f, esteem));
 			List<Thing> gifts = ThingSetMakerDefOf.VisitorGift.root.Generate(parms);
 
+			// le cadeau va dans un stock qui l'accepte, sinon au bord de la salle: pose au pied du marqueur il restait au milieu.
+			// le nom avant la pose: en stock une pile se fond souvent dans une autre
 			TargetInfo look = TargetInfo.Invalid;
+			var names = new List<string>();
 			for (int i = 0; i < gifts.Count; i++)
 			{
-				if (GenPlace.TryPlaceThing(gifts[i], c.spotCell, c.map, ThingPlaceMode.Near)) look = gifts[i];
-				else gifts[i].Destroy();
+				string label = gifts[i].LabelCap;
+				if (PlaceGift(c, gifts[i], out Thing put))
+				{
+					names.Add(label);
+					if (put != null && put.Spawned) look = put;
+				}
+				else if (!gifts[i].Destroyed) gifts[i].Destroy();
 			}
 			Pawn giver = SpeakerOf(c);
-			if (!look.IsValid || giver == null) return;
+			if (names.Count == 0 || giver == null) return;
+			if (!look.IsValid) look = new TargetInfo(c.spotCell, c.map);
 
 			Find.LetterStack.ReceiveLetter("RimFeast_LabelCortegeGift".Translate(c.house.Name),
-				"RimFeast_TextCortegeGift".Translate(c.house.Name, giver.LabelShortCap,
-					gifts.Where(g => g.Spawned).Select(g => g.LabelCap).ToLineList("   -")),
+				"RimFeast_TextCortegeGift".Translate(c.house.Name, giver.LabelShortCap, names.ToLineList("   -")),
 				LetterDefOf.PositiveEvent, look, c.house);
 			Get()?.Note(c, ChronicleLine.Gift);
 		}

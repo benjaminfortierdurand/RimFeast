@@ -76,7 +76,7 @@
 	<RimFeast_TextGuestsArrive>A cortege from {0} has arrived for the feast: {1} guests riding under their house banner. They are making for your feast hall.</RimFeast_TextGuestsArrive>
 	<RimFeast_MessageFeastBegins>The feast begins. The guests of {0} take their places.</RimFeast_MessageFeastBegins>
 	<RimFeast_LabelCortegeGift>A gift from {0}</RimFeast_LabelCortegeGift>
-	<RimFeast_TextCortegeGift>The cortege of {0} did not come empty-handed. {1} sets a present down at the head of the table before sitting:\n\n{2}</RimFeast_TextCortegeGift>
+	<RimFeast_TextCortegeGift>The cortege of {0} did not come empty-handed. {1} has a present brought in before sitting. It goes to your stores, or to the side of the hall if no stockpile takes it:\n\n{2}</RimFeast_TextCortegeGift>
 	<RimFeast_MessageBrawl>{0} and {1} have come to blows over their cups!</RimFeast_MessageBrawl>
 	<RimFeast_MessageToast>A toast is raised to {0}. The hall falls quiet to listen.</RimFeast_MessageToast>
 	<RimFeast_LabelFeastTriumph>A feast for the ages</RimFeast_LabelFeastTriumph>
@@ -210,7 +210,7 @@
 	<RimFeast_LabelGreatWeddingArrive>The wedding guests arrive</RimFeast_LabelGreatWeddingArrive>
 	<RimFeast_TextGreatWeddingArrive>They have come to see {0} and {1} wed. The two of them walk up the hall first, and the vows are spoken at the next toast.</RimFeast_TextGreatWeddingArrive>
 	<RimFeast_LabelGreatWeddingGifts>Wedding gifts</RimFeast_LabelGreatWeddingGifts>
-	<RimFeast_TextGreatWeddingGifts>No house came to the wedding empty-handed. Their presents are set down at the head of the table:\n\n{0}</RimFeast_TextGreatWeddingGifts>
+	<RimFeast_TextGreatWeddingGifts>No house came to the wedding empty-handed. Their presents go to your stores, or to the side of the hall if no stockpile takes them:\n\n{0}</RimFeast_TextGreatWeddingGifts>
 	<RimFeast_GreatWeddingGiftLine>{0}: {1}</RimFeast_GreatWeddingGiftLine>
 	<RimFeast_MessageAisle>{0} and {1} walk up the hall. Everyone turns to watch.</RimFeast_MessageAisle>
 	<RimFeast_MessageGreatWeddingOff>{0} and {1} are no longer betrothed. The wedding is off, the guests stay for the feast.</RimFeast_MessageGreatWeddingOff>

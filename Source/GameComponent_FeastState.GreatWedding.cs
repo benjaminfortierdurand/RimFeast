@@ -216,6 +216,62 @@ namespace RimFeast
 			return crowd;
 		}
 
+		// ou poser un cadeau pour qu'il n'encombre pas la salle: dans un stock de la colonie qui l'accepte, sinon contre un mur
+		private static bool PlaceGift(FeastCase c, Thing gift, out Thing placed)
+		{
+			IntVec3 cell = GiftStoreCell(c.map, gift, c.spotCell);
+			if (!cell.IsValid) cell = HallEdge(c);
+			return GenPlace.TryPlaceThing(gift, cell, c.map, ThingPlaceMode.Near, out placed);
+		}
+
+		// le stock le plus prioritaire qui accepte l'objet, et dans celui-la la case libre la plus proche du marqueur.
+		// pas StoreUtility.TryFindBestBetterStoreCellFor: sans porteur et avec un objet pas encore pose, il plante
+		private static IntVec3 GiftStoreCell(Map map, Thing gift, IntVec3 from)
+		{
+			List<SlotGroup> groups = map.haulDestinationManager.AllGroupsListInPriorityOrder;
+			IntVec3 best = IntVec3.Invalid;
+			float bestDist = float.MaxValue;
+			StoragePriority bestPriority = StoragePriority.Unstored;
+			for (int i = 0; i < groups.Count; i++)
+			{
+				SlotGroup group = groups[i];
+				StoragePriority priority = group.Settings.Priority;
+				if (priority <= StoragePriority.Unstored || (best.IsValid && priority < bestPriority)) break;
+				if (group.parent is Thing owner && owner.Faction != Faction.OfPlayer) continue;
+				if (!group.Settings.AllowedToAccept(gift)) continue;
+				List<IntVec3> cells = group.CellsList;
+				for (int k = 0; k < cells.Count; k++)
+				{
+					float dist = (cells[k] - from).LengthHorizontalSquared;
+					if (dist >= bestDist) continue;
+					if (cells[k].Fogged(map) || !StoreUtility.IsGoodStoreCell(cells[k], map, gift, null, Faction.OfPlayer)) continue;
+					best = cells[k];
+					bestDist = dist;
+					bestPriority = priority;
+				}
+			}
+			return best;
+		}
+
+		// pas de stock: une case libre de la salle contre un mur, a trois cases au moins du marqueur, la plus proche de lui
+		private static IntVec3 HallEdge(FeastCase c)
+		{
+			Map map = c.map;
+			IntVec3 spot = c.spotCell;
+			FeastUtility.FeastArea area = FeastUtility.FeastArea.For(spot, map);
+			float reach = Mathf.Min(area.Reach(), GenRadial.MaxRadialPatternRadius - 1f);
+			foreach (IntVec3 x in GenRadial.RadialCellsAround(spot, reach, false))
+			{
+				if (x.DistanceTo(spot) < 3f || !x.InBounds(map) || !area.Contains(x) || !x.Standable(map)) continue;
+				for (int i = 0; i < 4; i++)
+				{
+					IntVec3 side = x + GenAdj.CardinalDirections[i];
+					if (side.InBounds(map) && side.Impassable(map) && side.GetDoor(map) == null) return x;
+				}
+			}
+			return spot;
+		}
+
 		// chaque maison vient avec son cadeau, au bareme du cadeau des visiteurs du jeu
 		private void BringWeddingGifts(FeastCase c)
 		{
@@ -240,7 +296,7 @@ namespace RimFeast
 					// le nom avant la pose: une pile peut se fondre dans une autre
 					string label = gifts[i].LabelCap;
 					Thing gift = gifts[i];
-					if (GenPlace.TryPlaceThing(gift, c.spotCell, c.map, ThingPlaceMode.Near, out Thing last))
+					if (PlaceGift(c, gift, out Thing last))
 					{
 						placed.Add(label);
 						if (last != null && last.Spawned) look = last;
