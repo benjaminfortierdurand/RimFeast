@@ -39,4 +39,18 @@
 		<fadeOutTime>0.1</fadeOutTime>
 	</FleckDef>
 
+	<!-- petals thrown at the couple as they walk up the hall. same petal as RimMarket's Great Fair -->
+	<FleckDef ParentName="FleckBase_Thrown">
+		<defName>RimFeast_Petal</defName>
+		<graphicData>
+			<texPath>Things/Feast/RimFeast_Petal</texPath>
+			<drawSize>(3.43,3.43)</drawSize>
+			<renderInstanced>true</renderInstanced>
+		</graphicData>
+		<altitudeLayer>MoteOverhead</altitudeLayer>
+		<fadeInTime>0.1</fadeInTime>
+		<solidTime>0.9</solidTime>
+		<fadeOutTime>0.6</fadeOutTime>
+	</FleckDef>
+
 </Defs>

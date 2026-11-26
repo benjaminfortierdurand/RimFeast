@@ -1364,6 +1364,7 @@ namespace RimFeast
 			}
 
 			if (lanternShots.Count > 0) FireLanterns();
+			if (aisleLane != null && Find.TickManager.TicksGame % 8 == 0) ThrowPetals();
 
 			if (Find.TickManager.TicksGame % CheckInterval != 0) return;
 			RefreshTruce();

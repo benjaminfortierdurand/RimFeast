@@ -24,6 +24,11 @@ namespace RimFeast.Jobs
 
 		public bool Arrived => arrived;
 
+		// en marche dans l'allee: c'est le moment ou la salle lance des petales
+		private bool onTheWay;
+
+		public bool Walking => onTheWay && !arrived;
+
 		private Pawn Partner => job.GetTarget(PartnerInd).Pawn;
 
 		private JobDriver_Aisle Theirs => Partner?.jobs?.curDriver as JobDriver_Aisle;
@@ -35,6 +40,7 @@ namespace RimFeast.Jobs
 			base.ExposeData();
 			Scribe_Values.Look(ref atStart, "atStart");
 			Scribe_Values.Look(ref called, "called");
+			Scribe_Values.Look(ref onTheWay, "onTheWay");
 			Scribe_Values.Look(ref arrived, "arrived");
 			Scribe_Values.Look(ref waitFrom, "waitFrom", -1);
 			Scribe_Values.Look(ref arrivedTick, "arrivedTick", -1);
@@ -91,7 +97,11 @@ namespace RimFeast.Jobs
 			yield return ready;
 
 			Toil walk = Toils_Goto.GotoCell(EndInd, PathEndMode.OnCell);
-			walk.AddPreInitAction(delegate { job.locomotionUrgency = LocomotionUrgency.Walk; });
+			walk.AddPreInitAction(delegate
+			{
+				job.locomotionUrgency = LocomotionUrgency.Walk;
+				onTheWay = true;
+			});
 			yield return walk;
 
 			// devant le marqueur, face a face: jusqu'aux voeux, puis jusqu'a la premiere danse (qui remplace cette tache)

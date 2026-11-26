@@ -11,6 +11,8 @@
 			<graphicClass>Graphic_Single</graphicClass>
 		</graphicData>
 		<altitudeLayer>FloorEmplacement</altitudeLayer>
+		<!-- printed into the map mesh like before, and also drawn each frame: that second pass only draws the decor of a great wedding -->
+		<drawerType>MapMeshAndRealTime</drawerType>
 		<statBases>
 			<WorkToBuild>0</WorkToBuild>
 		</statBases>

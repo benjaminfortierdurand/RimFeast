@@ -5,6 +5,7 @@ using UnityEngine;
 using Verse;
 using Verse.AI;
 using RimFeast.AI;
+using RimFeast.Jobs;
 
 namespace RimFeast
 {
@@ -19,6 +20,7 @@ namespace RimFeast
 		private const int BouquetDays = 60;
 		private const float BouquetProposalFactor = 3f;
 		private const float BouquetFlight = 0.6f;
+		private const float PetalReach = 3.2f;
 		// la rose du jeu de base. si la texture manque on lance sans rien montrer
 		private const string BouquetTex = "Things/Plant/Rose/RoseA";
 
@@ -43,6 +45,47 @@ namespace RimFeast
 				return null;
 			}
 			return p.Spawned && p.Map == map ? p : null;
+		}
+
+		// le decor de la noce en cours pour ce marqueur, ou null. calcule une fois par noce, pas sauvegarde: apres un
+		// chargement il se recalcule tout seul. appele a chaque image par chaque marqueur visible
+		private WeddingDecor decor;
+
+		public WeddingDecor DecorFor(Thing spot)
+		{
+			FeastCase c = current;
+			if (c == null || !c.greatWedding || c.spotThing != spot || c.state != FeastCase.Feasting) return null;
+			if (!c.wed && !CoupleStillOn(c)) return null;
+			if (decor == null || decor.caseId != c.id)
+			{
+				decor = new WeddingDecor { caseId = c.id, spot = c.spotCell };
+				if (AisleShape(c, out IntVec3 dir, out _, out _, out _))
+				{
+					// le tapis est centre sur le marqueur: trois cases de large si les deux flancs sont libres sur toute
+					// une longueur d'allee, sinon une seule. le cortege, lui, marche sur l'axe et un flanc
+					var perp = new IntVec3(dir.z, 0, dir.x);
+					int axis = OpenRun(c, dir, IntVec3.Zero);
+					int both = Mathf.Min(OpenRun(c, dir, perp), OpenRun(c, dir, new IntVec3(-perp.x, 0, -perp.z)));
+					decor.dir = dir;
+					decor.perp = perp;
+					decor.wide = both >= AisleMinLength ? 1 : 0;
+					decor.len = decor.wide == 1 ? both : axis;
+				}
+			}
+			return decor;
+		}
+
+		// combien de cases libres de suite a partir du marqueur dans cette direction, sur l'axe decale de offset.
+		// l'axe lui-meme doit rester libre
+		private static int OpenRun(FeastCase c, IntVec3 dir, IntVec3 offset)
+		{
+			Map map = c.map;
+			IntVec3 spot = c.spotCell;
+			FeastUtility.FeastArea area = FeastUtility.FeastArea.For(spot, map);
+			bool Open(IntVec3 x) => x.InBounds(map) && x != spot && area.Contains(x) && x.Standable(map);
+			int n = 0;
+			while (n < 40 && Open(spot + dir * (n + 1)) && Open(spot + dir * (n + 1) + offset)) n++;
+			return n;
 		}
 
 		private static bool Dancing(Pawn p) => p != null && p.CurJobDef == RimFeastDefOf.RimFeast_DanceJob;
@@ -235,6 +278,56 @@ namespace RimFeast
 			}
 			Messages.Message((ours ? "RimFeast_MessageBouquetOurs" : "RimFeast_MessageBouquet").Translate(catcher.LabelShortCap),
 				catcher, MessageTypeDefOf.PositiveEvent, historical: false);
+		}
+
+		private static readonly Color[] PetalColors =
+		{
+			new Color(1f, 0.72f, 0.8f), new Color(1f, 0.97f, 0.94f), new Color(0.92f, 0.32f, 0.3f),
+		};
+
+		// pendant que les maries remontent l'allee, ceux qui les regardent leur lancent des petales quand ils passent
+		// a leur portee. appele toutes les 8 ticks tant que l'allee est connue
+		private void ThrowPetals()
+		{
+			FeastCase c = current;
+			if (c == null || !c.greatWedding || c.map == null || c.altarTick >= 0)
+			{
+				aisleLane = null;
+				return;
+			}
+			if (Find.CurrentMap != c.map) return;
+			Pawn a = c.spouseA;
+			Pawn b = c.spouseB;
+			bool aWalks = a != null && a.Spawned && a.jobs?.curDriver is JobDriver_Aisle da && da.Walking;
+			bool bWalks = b != null && b.Spawned && b.jobs?.curDriver is JobDriver_Aisle db && db.Walking;
+			if (!aWalks && !bWalks) return;
+
+			var crowd = new List<Pawn>();
+			if (c.lord != null) crowd.AddRange(c.lord.ownedPawns);
+			if (c.colonistLord != null && c.colonistLord != c.lord) crowd.AddRange(c.colonistLord.ownedPawns);
+			foreach (Pawn p in crowd)
+			{
+				if (!p.Spawned || p.CurJobDef != RimFeastDefOf.RimFeast_WatchCoupleJob || !Rand.Chance(0.5f)) continue;
+				Pawn near = null;
+				if (aWalks && p.Position.InHorDistOf(a.Position, PetalReach)) near = a;
+				else if (bWalks && p.Position.InHorDistOf(b.Position, PetalReach)) near = b;
+				if (near == null) continue;
+				Vector3 from = p.DrawPos + new Vector3(0f, 0f, 0.3f);
+				if (!from.ShouldSpawnMotesAt(c.map)) continue;
+				Vector3 way = near.DrawPos - from;
+				way.y = 0f;
+				for (int k = 0; k < 2; k++)
+				{
+					FleckCreationData data = FleckMaker.GetDataStatic(from, c.map, RimFeastDefOf.RimFeast_Petal,
+						Rand.Range(0.22f, 0.34f));
+					data.rotation = Rand.Range(0f, 360f);
+					data.rotationRate = Rand.Range(-240f, 240f);
+					data.velocityAngle = way.AngleFlat() + Rand.Range(-22f, 22f);
+					data.velocitySpeed = Mathf.Max(0.8f, way.magnitude) * Rand.Range(0.7f, 1.1f);
+					data.instanceColor = PetalColors.RandomElement();
+					c.map.flecks.CreateFleck(data);
+				}
+			}
 		}
 
 		private static void ThrowBouquet(Pawn from, Pawn to)

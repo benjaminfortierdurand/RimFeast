@@ -353,63 +353,130 @@ namespace RimFeast
 		{
 			startA = startB = endA = endB = IntVec3.Invalid;
 			lane = new HashSet<IntVec3>();
-			Map map = c.map;
 			IntVec3 spot = c.spotCell;
-			FeastUtility.FeastArea area = FeastUtility.FeastArea.For(spot, map);
-			bool Open(IntVec3 x) => x.InBounds(map) && x != spot && area.Contains(x) && x.Standable(map);
+			if (!AisleShape(c, out IntVec3 dir, out IntVec3 side, out int len, out bool twoWide)) return false;
 
-			IntVec3 bestDir = IntVec3.Invalid;
-			IntVec3 bestSide = IntVec3.Invalid;
-			int bestLen = 0;
-			foreach (IntVec3 dir in GenAdj.CardinalDirections)
+			if (twoWide)
 			{
-				foreach (int sign in new[] { 1, -1 })
+				endA = spot + dir;
+				endB = endA + side;
+				startA = spot + dir * len;
+				startB = startA + side;
+				for (int i = 1; i <= len; i++)
 				{
-					var side = new IntVec3(dir.z * sign, 0, dir.x * sign);
-					int len = 0;
-					while (len < 40 && Open(spot + dir * (len + 1)) && Open(spot + dir * (len + 1) + side)) len++;
-					if (len <= bestLen) continue;
-					bestLen = len;
-					bestDir = dir;
-					bestSide = side;
-				}
-			}
-
-			if (bestLen >= AisleMinLength)
-			{
-				endA = spot + bestDir;
-				endB = endA + bestSide;
-				startA = spot + bestDir * bestLen;
-				startB = startA + bestSide;
-				for (int i = 1; i <= bestLen; i++)
-				{
-					lane.Add(spot + bestDir * i);
-					lane.Add(spot + bestDir * i + bestSide);
+					lane.Add(spot + dir * i);
+					lane.Add(spot + dir * i + side);
 				}
 				// devant le marqueur on degage aussi l'autre flanc
-				lane.Add(endA - bestSide);
+				lane.Add(endA - side);
 			}
 			else
 			{
-				// pas de place pour deux de front: en file, l'un derriere l'autre
-				foreach (IntVec3 dir in GenAdj.CardinalDirections)
-				{
-					int len = 0;
-					while (len < 40 && Open(spot + dir * (len + 1))) len++;
-					if (len <= bestLen) continue;
-					bestLen = len;
-					bestDir = dir;
-				}
-				if (bestLen < AisleMinLength + 1) return false;
-				endA = spot + bestDir;
-				endB = spot + bestDir * 2;
-				startA = spot + bestDir * (bestLen - 1);
-				startB = spot + bestDir * bestLen;
-				for (int i = 1; i <= bestLen; i++) lane.Add(spot + bestDir * i);
+				endA = spot + dir;
+				endB = spot + dir * 2;
+				startA = spot + dir * (len - 1);
+				startB = spot + dir * len;
+				for (int i = 1; i <= len; i++) lane.Add(spot + dir * i);
+			}
+
+			// les maries attendent hors de la salle, devant sa porte, puis entrent et remontent l'allee.
+			// une salle sans porte (zone peinte en plein air, piece ouverte) garde le depart au bout de l'allee
+			if (OutsideDoor(c, startA, out IntVec3 outA, out IntVec3 outB)
+				&& a.CanReach(outA, PathEndMode.OnCell, Danger.Some) && b.CanReach(outB, PathEndMode.OnCell, Danger.Some))
+			{
+				startA = outA;
+				startB = outB;
 			}
 
 			return a.CanReach(startA, PathEndMode.OnCell, Danger.Some) && b.CanReach(startB, PathEndMode.OnCell, Danger.Some)
 				&& a.CanReach(endA, PathEndMode.OnCell, Danger.Some) && b.CanReach(endB, PathEndMode.OnCell, Danger.Some);
+		}
+
+		// deux cases hors de la piece du marqueur, de l'autre cote de sa porte la plus proche du bout de l'allee
+		private static bool OutsideDoor(FeastCase c, IntVec3 aisleEnd, out IntVec3 first, out IntVec3 second)
+		{
+			first = second = IntVec3.Invalid;
+			Map map = c.map;
+			Room room = c.spotCell.GetRoom(map);
+			if (room == null || room.PsychologicallyOutdoors || room.TouchesMapEdge) return false;
+
+			bool Outside(IntVec3 x) => x.InBounds(map) && x.Standable(map) && x.GetDoor(map) == null && x.GetRoom(map) != room;
+
+			IntVec3 away = IntVec3.Invalid;
+			float best = float.MaxValue;
+			foreach (IntVec3 cell in room.Cells)
+			{
+				for (int i = 0; i < 4; i++)
+				{
+					IntVec3 d = GenAdj.CardinalDirections[i];
+					IntVec3 door = cell + d;
+					if (!door.InBounds(map) || door.GetDoor(map) == null || !Outside(door + d)) continue;
+					float dist = door.DistanceToSquared(aisleEnd);
+					if (dist >= best) continue;
+					best = dist;
+					first = door + d;
+					away = d;
+				}
+			}
+			if (!first.IsValid) return false;
+
+			// le second a cote du premier, sinon un pas derriere lui, sinon sur la meme case
+			var perp = new IntVec3(away.z, 0, away.x);
+			IntVec3 f = first;
+			foreach (IntVec3 x in new[] { f + perp, new IntVec3(f.x - perp.x, 0, f.z - perp.z), f + away })
+			{
+				if (!Outside(x)) continue;
+				second = x;
+				break;
+			}
+			if (!second.IsValid) second = first;
+			return true;
+		}
+
+		// la forme de l'allee, sans regarder qui peut y marcher: sa direction depuis le marqueur, son flanc, sa longueur.
+		// deux cases de front si la salle le permet, sinon une file. sert au cortege et au decor
+		private static bool AisleShape(FeastCase c, out IntVec3 dir, out IntVec3 side, out int len, out bool twoWide)
+		{
+			dir = side = IntVec3.Invalid;
+			len = 0;
+			twoWide = false;
+			Map map = c.map;
+			IntVec3 spot = c.spotCell;
+			if (map == null || !spot.InBounds(map)) return false;
+			FeastUtility.FeastArea area = FeastUtility.FeastArea.For(spot, map);
+			bool Open(IntVec3 x) => x.InBounds(map) && x != spot && area.Contains(x) && x.Standable(map);
+
+			foreach (IntVec3 d in GenAdj.CardinalDirections)
+			{
+				foreach (int sign in new[] { 1, -1 })
+				{
+					var s = new IntVec3(d.z * sign, 0, d.x * sign);
+					int n = 0;
+					while (n < 40 && Open(spot + d * (n + 1)) && Open(spot + d * (n + 1) + s)) n++;
+					if (n <= len) continue;
+					len = n;
+					dir = d;
+					side = s;
+				}
+			}
+			if (len >= AisleMinLength)
+			{
+				twoWide = true;
+				return true;
+			}
+
+			// pas de place pour deux de front: en file, l'un derriere l'autre
+			len = 0;
+			foreach (IntVec3 d in GenAdj.CardinalDirections)
+			{
+				int n = 0;
+				while (n < 40 && Open(spot + d * (n + 1))) n++;
+				if (n <= len) continue;
+				len = n;
+				dir = d;
+				side = new IntVec3(d.z, 0, d.x);
+			}
+			return len >= AisleMinLength + 1;
 		}
 
 		// appele par le premier des deux quand ils sont prets au bout de l'allee: le menestrel joue, ceux qui se tiennent

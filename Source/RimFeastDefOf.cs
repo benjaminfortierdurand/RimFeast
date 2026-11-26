@@ -37,6 +37,7 @@ namespace RimFeast
 		public static FleckDef RimFeast_SkyLantern;
 		public static FleckDef RimFeast_LanternGlow;
 		public static FleckDef RimFeast_Bouquet;
+		public static FleckDef RimFeast_Petal;
 
 		public static SongDef RimFeast_RedWeddingSong;
 		public static SoundDef RimFeast_RedWeddingPerformance;

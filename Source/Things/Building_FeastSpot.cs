@@ -13,6 +13,14 @@ namespace RimFeast
 		private string cachedPreview;
 		private int cachedPreviewTick = -99999;
 
+		// le marqueur lui-meme reste imprime dans le maillage de la carte (Print). ce dessin a chaque image ne sert qu'au
+		// decor de la grande noce: pas d'appel a base, sinon le marqueur serait dessine deux fois, meme cache
+		protected override void DrawAt(UnityEngine.Vector3 drawLoc, bool flip = false)
+		{
+			WeddingDecor d = GameComponent_FeastState.Get()?.DecorFor(this);
+			if (d != null) WeddingDecorDrawer.Draw(d);
+		}
+
 		public override void Print(SectionLayer layer)
 		{
 			if (!hideMarker) base.Print(layer);
