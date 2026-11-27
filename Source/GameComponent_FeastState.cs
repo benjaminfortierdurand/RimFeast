@@ -955,10 +955,29 @@ namespace RimFeast
 				? cell : CellFinder.RandomEdgeCell(map);
 		}
 
+		// carte dans le vide (Odyssey, base sur asteroide ou en orbite): le jeu habille deja pour le vide les pions qu'il
+		// genere pour cette case, mais pas un chef ou un fiance repris du monde, et pas toujours toute la suite.
+		// personne ne traverse le vide sans scaphandre: ce qui manque est ajoute avant l'entree sur la carte
+		private static void SuitUpForVacuum(Pawn p, Map map)
+		{
+			if (!ModsConfig.OdysseyActive || map?.Biome == null || !map.Biome.inVacuum) return;
+			if (p?.apparel == null || !p.ConcernedByVacuum) return;
+			if (p.GetStatValue(StatDefOf.VacuumResistance) >= 0.9f) return;
+			foreach (ThingDef def in new[] { ThingDefOf.Apparel_Vacsuit, ThingDefOf.Apparel_VacsuitHelmet })
+			{
+				if (def == null || p.apparel.WornApparel.Any(x => x.def == def)) continue;
+				// un enfant ne porte pas le scaphandre d'adulte
+				if (def.apparel == null || !def.apparel.PawnCanWear(p)) continue;
+				var suit = (Apparel)ThingMaker.MakeThing(def, def.MadeFromStuff ? GenStuff.DefaultStuffFor(def) : null);
+				p.apparel.Wear(suit, dropReplacedApparel: false);
+			}
+		}
+
 		private static void Welcome(Pawn p, Map map, IntVec3 entry)
 		{
 			if (p.needs?.food != null) p.needs.food.CurLevel = 0.35f * p.needs.food.MaxLevel;
 			if (p.needs?.rest != null) p.needs.rest.CurLevel = Mathf.Max(p.needs.rest.CurLevel, 0.8f);
+			SuitUpForVacuum(p, map);
 			GenSpawn.Spawn(p, CellFinder.RandomClosewalkCellNear(entry, map, 6), map);
 		}
 
@@ -1546,6 +1565,7 @@ namespace RimFeast
 				Pawn p = MakeGuest(kind, c.house, map);
 				if (p.needs?.food != null) p.needs.food.CurLevel = 0.35f * p.needs.food.MaxLevel;
 				if (p.needs?.rest != null) p.needs.rest.CurLevel = Mathf.Max(p.needs.rest.CurLevel, 0.8f);
+				SuitUpForVacuum(p, map);
 				GenSpawn.Spawn(p, CellFinder.RandomClosewalkCellNear(entry, map, 6), map);
 				guests.Add(p);
 			}
@@ -1554,6 +1574,7 @@ namespace RimFeast
 			{
 				if (leader.needs?.food != null) leader.needs.food.CurLevel = 0.35f * leader.needs.food.MaxLevel;
 				if (leader.needs?.rest != null) leader.needs.rest.CurLevel = Mathf.Max(leader.needs.rest.CurLevel, 0.8f);
+				SuitUpForVacuum(leader, map);
 				GenSpawn.Spawn(leader, CellFinder.RandomClosewalkCellNear(entry, map, 6), map);
 				guests.Add(leader);
 			}
@@ -1562,6 +1583,7 @@ namespace RimFeast
 			{
 				if (groom.needs?.food != null) groom.needs.food.CurLevel = 0.35f * groom.needs.food.MaxLevel;
 				if (groom.needs?.rest != null) groom.needs.rest.CurLevel = Mathf.Max(groom.needs.rest.CurLevel, 0.8f);
+				SuitUpForVacuum(groom, map);
 				GenSpawn.Spawn(groom, CellFinder.RandomClosewalkCellNear(entry, map, 6), map);
 				guests.Add(groom);
 			}
@@ -1665,6 +1687,7 @@ namespace RimFeast
 			c.altarToast = false;
 			bool vows = c.wedding && !c.wed && c.betrothedNoble != null && c.betrothedColonist != null;
 			bool greatVows = c.greatWedding && !c.wed && CoupleStillOn(c) && !OnTheAisle(c);
+			if (greatVows) SeatHall(c);
 			Messages.Message(vows
 					? "RimFeast_MessageWeddingToast".Translate(c.betrothedNoble.LabelShortCap,
 						c.betrothedColonist.LabelShortCap)
@@ -2141,6 +2164,7 @@ namespace RimFeast
 			if (!RCellFinder.TryFindRandomPawnEntryCell(out IntVec3 entry, w.map,
 				CellFinder.EdgeRoadChance_Neutral))
 				entry = CellFinder.RandomEdgeCell(w.map);
+			SuitUpForVacuum(p, w.map);
 			GenSpawn.Spawn(p, CellFinder.RandomClosewalkCellNear(entry, w.map, 4), w.map);
 
 			Find.LetterStack.ReceiveLetter("RimFeast_LabelWardReturns".Translate(),

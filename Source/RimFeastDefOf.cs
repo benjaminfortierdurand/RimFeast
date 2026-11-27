@@ -16,6 +16,7 @@ namespace RimFeast
 
 		public static DutyDef RimFeast_ToastDuty;
 		public static DutyDef RimFeast_MinstrelDuty;
+		public static DutyDef RimFeast_SeatedDuty;
 
 		public static LetterDef RimFeast_TradePact;
 		public static LetterDef RimFeast_MarriageProposal;

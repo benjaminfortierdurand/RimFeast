@@ -137,6 +137,27 @@ namespace RimFeast
 
 		public bool ToastCalled(int id) => current != null && current.id == id && current.altarToast;
 
+		// aux voeux les colons vont s'asseoir eux aussi, comme les invites: la salle regarde depuis sa place
+		private static readonly JobGiver_SitAtFeast SitGiver = new JobGiver_SitAtFeast();
+
+		private void SeatHall(FeastCase c)
+		{
+			foreach (Pawn p in Hall(c, c.spouseA, c.spouseB))
+			{
+				if (p.Faction != Faction.OfPlayer || p.mindState?.duty == null) continue;
+				Job sit = SitGiver.TryIssueJobPackage(p, default(JobIssueParams)).Job;
+				if (sit != null) p.jobs.TryTakeOrderedJob(sit, JobTag.Misc);
+			}
+		}
+
+		// ce toast est-il celui des voeux: une grande noce, les maries arrives devant le marqueur et pas encore maries
+		public bool VowsToast(Verse.AI.Group.Lord lord)
+		{
+			FeastCase c = current;
+			return c != null && lord != null && c.lord == lord && c.greatWedding && !c.wed && c.altarTick >= 0
+				&& CoupleStillOn(c);
+		}
+
 		// les maries restent cote a cote devant le marqueur: jusqu'aux voeux, puis jusqu'a ce que la premiere danse parte.
 		// sans cela chacun retournait a sa place des la fin du cortege. si le toast ou la danse tardent trop, on les libere
 		public bool KeepAtAltar(Pawn p)

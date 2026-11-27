@@ -233,4 +233,20 @@
 		</thinkNode>
 	</DutyDef>
 
+	<!-- the vows of a great wedding: the guests stay in their seats instead of gathering round the speaker.
+	     someone without a seat stands where they are -->
+	<DutyDef>
+		<defName>RimFeast_SeatedDuty</defName>
+		<label>seated for the vows</label>
+		<hook>HighPriority</hook>
+		<thinkNode Class="ThinkNode_Priority">
+			<subNodes>
+				<li Class="RimFeast.AI.JobGiver_SitAtFeast" />
+				<li Class="JobGiver_StandAndBeSociallyActive">
+					<ticksRange>350~750</ticksRange>
+				</li>
+			</subNodes>
+		</thinkNode>
+	</DutyDef>
+
 </Defs>

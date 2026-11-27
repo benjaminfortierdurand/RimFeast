@@ -88,11 +88,19 @@ namespace RimFeast.AI
 
 		public override void UpdateAllDuties()
 		{
+			// aux voeux d'une grande noce les invites restent assis: en cercle autour de celui qui parle,
+			// ils se tenaient dans l'allee, serres contre les maries
+			bool seated = GameComponent_FeastState.Get()?.VowsToast(lord) ?? false;
 			foreach (Pawn p in lord.ownedPawns)
 			{
 				if (p == speaker)
 				{
 					p.mindState.duty = new PawnDuty(RimFeastDefOf.RimFeast_ToastDuty, spot);
+					continue;
+				}
+				if (seated)
+				{
+					p.mindState.duty = new PawnDuty(RimFeastDefOf.RimFeast_SeatedDuty, spot);
 					continue;
 				}
 				var duty = new PawnDuty(DutyDefOf.Spectate);
