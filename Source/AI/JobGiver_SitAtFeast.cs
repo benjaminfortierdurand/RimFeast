@@ -19,7 +19,15 @@ namespace RimFeast.AI
 			FeastUtility.FeastArea area = FeastUtility.FeastArea.For(spot, pawn.Map);
 			if (!FeastSeats.TryGetSeat(pawn, out IntVec3 seat, area, false))
 			{
-				Thing chair = FindChair(pawn, spot, area);
+				// deja sur une chaise de la salle: on y reste. sans cela, chaque fois qu'on lui disait de s'asseoir, il visait
+				// la chaise libre la plus proche du marqueur, et quand toute la salle le faisait en meme temps (les voeux
+				// d'une grande noce) les invites echangeaient leurs places
+				Building here = pawn.Position.GetEdifice(pawn.Map);
+				bool vows = GameComponent_FeastState.Get()?.VowsUnderway(pawn.Map) ?? false;
+				Thing chair = here != null && here.def.building != null && here.def.building.isSittable
+					&& area.Contains(pawn.Position) && !here.IsForbidden(pawn) && !FeastSeats.ClaimedByOther(here, pawn)
+					? here
+					: FindChair(pawn, spot, area, vows);
 				if (chair == null) return null;
 				if (!FeastSeats.FreeCellOn(chair, pawn, out seat))
 					seat = chair.Position;
@@ -35,10 +43,14 @@ namespace RimFeast.AI
 			return job;
 		}
 
-		private static Thing FindChair(Pawn pawn, IntVec3 spot, FeastUtility.FeastArea area)
+		// d'ordinaire la premiere chaise libre a une table en partant du marqueur: la table se remplit par sa tete.
+		// nearPawn (les voeux d'une grande noce): la plus proche de celui qui cherche, pour ne pas traverser la salle
+		private static Thing FindChair(Pawn pawn, IntVec3 spot, FeastUtility.FeastArea area, bool nearPawn = false)
 		{
 			Thing loose = null;
 			Thing claimed = null;
+			Thing best = null;
+			float bestDist = float.MaxValue;
 			int cells = GenRadial.NumCellsInRadius(area.Reach());
 			for (int i = 0; i < cells; i++)
 			{
@@ -56,10 +68,18 @@ namespace RimFeast.AI
 					continue;
 				}
 
-				if (BesideTable(edifice)) return edifice;
+				if (BesideTable(edifice))
+				{
+					if (!nearPawn) return edifice;
+					float dist = c.DistanceToSquared(pawn.Position);
+					if (dist >= bestDist) continue;
+					bestDist = dist;
+					best = edifice;
+					continue;
+				}
 				if (loose == null) loose = edifice;
 			}
-			return loose ?? claimed;
+			return best ?? loose ?? claimed;
 		}
 
 		private static bool BesideTable(Building chair)

@@ -137,6 +137,10 @@ namespace RimFeast
 
 		public bool ToastCalled(int id) => current != null && current.id == id && current.altarToast;
 
+		// les voeux d'une grande noce sont-ils en cours sur cette carte: les maries devant le marqueur, pas encore maries
+		public bool VowsUnderway(Map map) =>
+			current != null && current.map == map && current.greatWedding && !current.wed && current.altarTick >= 0;
+
 		// aux voeux les colons vont s'asseoir eux aussi, comme les invites: la salle regarde depuis sa place
 		private static readonly JobGiver_SitAtFeast SitGiver = new JobGiver_SitAtFeast();
 
