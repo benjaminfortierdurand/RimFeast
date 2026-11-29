@@ -26,6 +26,9 @@ namespace RimFeast.AI
 				bool vows = GameComponent_FeastState.Get()?.VowsUnderway(pawn.Map) ?? false;
 				Thing chair = here != null && here.def.building != null && here.def.building.isSittable
 					&& area.Contains(pawn.Position) && !here.IsForbidden(pawn) && !FeastSeats.ClaimedByOther(here, pawn)
+					// deux pions peuvent se tenir sur la meme case: la chaise sous ses pieds est peut-etre celle d'un autre,
+					// deja assis dessus. sans ce test il la demandait quand meme et le jeu refusait la reservation
+					&& FeastSeats.FreeCellOn(here, pawn, out _)
 					? here
 					: FindChair(pawn, spot, area, vows);
 				if (chair == null) return null;
