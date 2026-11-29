@@ -3,6 +3,7 @@
 
 	<SongDef>
 		<defName>RimFeast_RedWeddingSong</defName>
+		<playOnMap>false</playOnMap>
 		<clipPath>Song/RimFeast_RedWedding</clipPath>
 		<volume>0.8</volume>
 		<commonality>0</commonality>
@@ -11,6 +12,7 @@
 
 	<SongDef>
 		<defName>RimFeast_CensoredSong</defName>
+		<playOnMap>false</playOnMap>
 		<clipPath>Song/RimFeast_censored</clipPath>
 		<volume>0.8</volume>
 		<commonality>0</commonality>
