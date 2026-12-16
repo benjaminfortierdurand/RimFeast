@@ -26,7 +26,7 @@ namespace RimFeast
 		public bool awayFeastsEnabled = true;
 		public int awayFeastDays = 20;
 		public int awayInviteWindowDays = 12;
-		public int awayMaxTravelDays = 30;
+		public int awayMaxTravelDays = 10;
 		public float awayRiskFactor = 1f;
 
 		// vanilla: 0.25 = eméché, 0.4 = ivre
@@ -64,7 +64,7 @@ namespace RimFeast
 			Scribe_Values.Look(ref awayFeastsEnabled, "awayFeastsEnabled", true);
 			Scribe_Values.Look(ref awayFeastDays, "awayFeastDays", 20);
 			Scribe_Values.Look(ref awayInviteWindowDays, "awayInviteWindowDays", 12);
-			Scribe_Values.Look(ref awayMaxTravelDays, "awayMaxTravelDays", 30);
+			Scribe_Values.Look(ref awayMaxTravelDays, "awayMaxTravelDays", 10);
 			Scribe_Values.Look(ref awayRiskFactor, "awayRiskFactor", 1f);
 			Scribe_Values.Look(ref drinkLimit, "drinkLimit", 0.35f);
 			Scribe_Values.Look(ref brawlChance, "brawlChance", 0.03f);

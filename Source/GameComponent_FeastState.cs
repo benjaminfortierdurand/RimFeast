@@ -2555,7 +2555,7 @@ namespace RimFeast
 			Faction house = seat.Faction;
 			if (!AwayInviteOpen(house)) return;
 
-			Pawn diplomat = BestCaravanPawnUtility.FindBestDiplomat(caravan);
+			Pawn diplomat = BestCaravanPawnUtility.FindBestDiplomat(caravan) ?? BestDiplomatAboard(caravan);
 			if (diplomat == null)
 			{
 				Messages.Message("RimFeast_MessageAwayNoDiplomat".Translate(), caravan,
@@ -2581,6 +2581,28 @@ namespace RimFeast
 			outcomes.RandomElementByWeight(x => x.Second).First();
 
 			diplomat.skills?.Learn(SkillDefOf.Social, 4000f, direct: true);
+		}
+
+		// une caravane de vehicules (Vehicle Framework): le vehicule est un pion qui garde ses passagers dans ses propres
+		// conteneurs, ils ne figurent pas dans PawnsListForReading et le jeu ne les voit pas pour parler. on les cherche
+		// dans tout ce que la caravane contient. sans mod de vehicules il n'y a personne de plus: le jeu les a deja vus
+		private static Pawn BestDiplomatAboard(Caravan caravan)
+		{
+			var held = new List<Thing>();
+			ThingOwnerUtility.GetAllThingsRecursively(caravan, held, allowUnreal: true);
+			Pawn best = null;
+			float bestValue = -1f;
+			foreach (Thing t in held)
+			{
+				if (!(t is Pawn p) || p.Dead || p.Downed || p.InMentalState) continue;
+				if (!CaravanUtility.IsOwner(p, caravan.Faction ?? Faction.OfPlayer)) continue;
+				if (StatDefOf.NegotiationAbility.Worker.IsDisabledFor(p)) continue;
+				float v = p.GetStatValue(StatDefOf.NegotiationAbility);
+				if (v <= bestValue) continue;
+				bestValue = v;
+				best = p;
+			}
+			return best;
 		}
 
 		private static void AwayOutcome_Knives(Caravan caravan, Faction house)
@@ -2757,7 +2779,7 @@ namespace RimFeast
 			if (c == null || c.id != id) return;
 			if (c.state == FeastCase.Fleeing) return;
 
-			if (c.brawled && ((c.brawlerA?.Dead ?? false) || (c.brawlerB?.Dead ?? false)))
+			if ((c.brawled && ((c.brawlerA?.Dead ?? false) || (c.brawlerB?.Dead ?? false))) || DiedInSocialFight(c))
 			{
 				Note(c, ChronicleLine.BrawlDeath);
 				Find.LetterStack.ReceiveLetter("RimFeast_LabelBrawlDeath".Translate(),
@@ -2788,6 +2810,20 @@ namespace RimFeast
 				"RimFeast_TextGuestsHarmed".Translate(GuestsName(c)),
 				LetterDefOf.NegativeEvent, new TargetInfo(c.spotCell, c.map), c.house);
 			LeaveUnderOurRoof(c);
+		}
+
+		// un invite mort dans une bagarre du jeu de base (une dispute, pas un ordre du joueur): celui qui l'a tue se bat
+		// encore contre lui a cet instant. comme pour la bagarre des ivrognes, le cortege s'en va sans blamer l'hote
+		private static bool DiedInSocialFight(FeastCase c)
+		{
+			if (c.map == null || c.guests == null) return false;
+			foreach (Pawn o in c.map.mapPawns.AllPawnsSpawned)
+				// tue par un autre invite seulement: la lettre dit "killed by one of their own". tue par un colon, la regle
+				// d'avant s'applique
+				if (o.Faction != Faction.OfPlayer && o.MentalState is MentalState_SocialFighting fight
+					&& fight.otherPawn != null && fight.otherPawn.Dead && c.guests.Contains(fight.otherPawn))
+					return true;
+			return false;
 		}
 
 		// encore sous notre toit: lacher le dossier ici rendait gratuit le massacre en chemin

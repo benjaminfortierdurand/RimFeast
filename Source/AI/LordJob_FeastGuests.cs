@@ -32,9 +32,23 @@ namespace RimFeast.AI
 		public override bool ShouldRemovePawn(Pawn p, PawnLostCondition reason)
 		{
 			if (reason == PawnLostCondition.Incapped
-				&& (GameComponent_FeastState.Get()?.IsBrawler(caseId, p) ?? false))
+				&& ((GameComponent_FeastState.Get()?.IsBrawler(caseId, p) ?? false) || DownedInSocialFight(p)))
 				return false;
 			return base.ShouldRemovePawn(p, reason);
+		}
+
+		// une dispute qui degenere (la bagarre du jeu de base, pas celle des ivrognes du mod): l'invite assomme reste dans le
+		// cortege, sans quoi sa perte faisait partir tout le monde et l'hote etait blame de 15. personne ne commande une
+		// bagarre, que l'autre soit un invite ou un colon. au moment ou il tombe, son propre etat est deja efface par le jeu:
+		// on reconnait la bagarre a celui qui se bat encore contre lui
+		private static bool DownedInSocialFight(Pawn p)
+		{
+			Map map = p.MapHeld;
+			if (map == null) return false;
+			foreach (Pawn o in map.mapPawns.AllPawnsSpawned)
+				if (o != p && o.MentalState is Verse.AI.MentalState_SocialFighting fight && fight.otherPawn == p)
+					return true;
+			return false;
 		}
 
 		public override string GetReport(Pawn pawn) => "RimFeast_ReportFeasting".Translate();
